@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>釣りゲーム 動作確認</title>
+<style>
+:root{--bg:#0b3a53;--card:#0f4c6b;--ink:#eaf6fb;--acc:#ffcf3f;--ok:#5fe08a;--ng:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;padding:16px;padding-bottom:40px}
+h1{font-size:24px;margin:4px 0 4px}
+p.lead{margin:0 0 16px;opacity:.85;font-size:14px}
+section{background:var(--card);border-radius:14px;padding:14px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+.st{font-size:13px;padding:2px 10px;border-radius:99px;background:#ffffff22}
+.st.ok{background:var(--ok);color:#063}
+.st.ng{background:var(--ng);color:#400}
+button{width:100%;min-height:48px;border:0;border-radius:10px;background:var(--acc);color:#3a2a00;font-size:16px;font-weight:700;margin-top:6px}
+.vals{font-family:ui-monospace,Menlo,monospace;font-size:14px;white-space:pre;margin-top:8px}
+.big{font-size:40px;font-weight:800;text-align:center;margin:6px 0}
+.bar{height:14px;background:#ffffff22;border-radius:7px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .05s}
+video{width:100%;border-radius:10px;margin-top:8px;background:#000;display:none;transform:scaleX(-1)}
+.note{font-size:13px;opacity:.8;margin-top:6px}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .3s}
+</style>
+</head>
+<body>
+<div id="flash"></div>
+<h1>🎣 釣りゲーム 動作確認</h1>
+<p class="lead">上から順にボタンを押して、それぞれ「OK」になるか確認してください。</p>
+
+<section>
+<h2>① 環境 <span class="st" id="envSt">確認中</span></h2>
+<div class="vals" id="envVals"></div>
+</section>
+
+<section>
+<h2>② モーションセンサー <span class="st" id="motSt">未確認</span></h2>
+<button id="motBtn">センサーを有効にする</button>
+<div class="vals" id="motVals">加速度: -
+回転: -</div>
+<div class="bar"><i id="motBar"></i></div>
+<div class="note">スマホを持って、竿を振るように手首をクイッと返してみてください。</div>
+<div class="big"><span id="castCnt">0</span> 回キャスト</div>
+</section>
+
+<section>
+<h2>③ 傾き <span class="st" id="oriSt">未確認</span></h2>
+<div class="vals" id="oriVals">前後: -
+左右: -</div>
+<div class="note">②を有効にすると一緒に動きます。</div>
+</section>
+
+<section>
+<h2>④ 音 <span class="st" id="sndSt">未確認</span></h2>
+<button id="sndBtn">アタリ音を鳴らす</button>
+<div class="note">マナーモードだと鳴らない機種があります。</div>
+</section>
+
+<section>
+<h2>⑤ バイブ <span class="st" id="vibSt">未確認</span></h2>
+<button id="vibBtn">ブルッと震わせる</button>
+<div class="note">iPhoneは非対応のため、代わりに画面が光ります。</div>
+</section>
+
+<section>
+<h2>⑥ カメラ <span class="st" id="camSt">未確認</span></h2>
+<button id="camBtn">カメラを起動する</button>
+<video id="vid" playsinline muted></video>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const set=(id,ok,txt)=>{const e=$(id);e.className='st '+(ok?'ok':'ng');e.textContent=txt||(ok?'OK':'NG')};
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const secure=window.isSecureContext;
+$('envVals').textContent=
+ '端末: '+(isIOS?'iPhone/iPad':/Android/.test(navigator.userAgent)?'Android':'その他')+'\n'+
+ 'HTTPS: '+(secure?'OK':'NG(httpsで開いてください)')+'\n'+
+ 'バイブ機能: '+('vibrate' in navigator?'あり':'なし');
+set('envSt',secure,secure?'OK':'HTTPSでない');
+
+// motion
+let cnt=0,last=0,gotMotion=false,gotOri=false;
+function onMotion(e){
+ const a=e.acceleration&&e.acceleration.x!=null?e.acceleration:e.accelerationIncludingGravity;
+ const r=e.rotationRate||{};
+ if(!a||a.x==null)return;
+ if(!gotMotion){gotMotion=true;set('motSt',true)}
+ const f=n=>(n||0).toFixed(1).padStart(6);
+ $('motVals').textContent='加速度: x'+f(a.x)+' y'+f(a.y)+' z'+f(a.z)+'\n回転:   a'+f(r.alpha)+' b'+f(r.beta)+' g'+f(r.gamma);
+ const rot=Math.abs(r.alpha||0)+Math.abs(r.beta||0)+Math.abs(r.gamma||0);
+ $('motBar').style.width=Math.min(100,rot/8)+'%';
+ const now=Date.now();
+ if(rot>500&&now-last>700){last=now;cnt++;$('castCnt').textContent=cnt;beep(880,.08)}
+}
+function onOri(e){
+ if(e.beta==null)return;
+ if(!gotOri){gotOri=true;set('oriSt',true)}
+ $('oriVals').textContent='前後: '+e.beta.toFixed(0)+'°\n左右: '+e.gamma.toFixed(0)+'°';
+}
+$('motBtn').addEventListener('click',async()=>{
+ try{
+  if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){
+   const p=await DeviceMotionEvent.requestPermission();
+   if(p!=='granted'){set('motSt',false,'拒否された');return}
+   if(typeof DeviceOrientationEvent.requestPermission==='function'){try{await DeviceOrientationEvent.requestPermission()}catch(_){}}
+  }
+  window.addEventListener('devicemotion',onMotion);
+  window.addEventListener('deviceorientation',onOri);
+  $('motBtn').textContent='有効化しました(動かしてみてください)';
+  setTimeout(()=>{if(!gotMotion)set('motSt',false,'反応なし');if(!gotOri)set('oriSt',false,'反応なし')},3000);
+ }catch(err){set('motSt',false,'エラー');$('motVals').textContent=String(err)}
+});
+
+// sound
+let ac;
+function beep(freq,dur){
+ try{
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  if(ac.state==='suspended')ac.resume();
+  const o=ac.createOscillator(),g=ac.createGain();
+  o.frequency.value=freq;o.type='square';g.gain.value=.15;
+  o.connect(g);g.connect(ac.destination);
+  o.start();g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);o.stop(ac.currentTime+dur);
+  return true;
+ }catch(_){return false}
+}
+$('sndBtn').addEventListener('click',()=>{
+ const ok=beep(660,.12);setTimeout(()=>beep(990,.2),150);
+ set('sndSt',ok,ok?'鳴った?':'NG');
+});
+
+// vibration
+$('vibBtn').addEventListener('click',()=>{
+ let ok=false;
+ if('vibrate' in navigator){try{ok=navigator.vibrate([80,60,200])}catch(_){}}
+ $('flash').style.opacity=.8;setTimeout(()=>$('flash').style.opacity=0,150);
+ set('vibSt',ok,ok?'OK':'非対応(光で代用)');
+});
+
+// camera
+$('camBtn').addEventListener('click',async()=>{
+ try{
+  const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+  const v=$('vid');v.srcObject=s;v.style.display='block';await v.play();
+  set('camSt',true);$('camBtn').textContent='カメラ起動中';
+ }catch(err){set('camSt',false,'NG');$('camBtn').textContent='失敗: '+(err.name||err)}
+});
+}
+</script>
+</body>
