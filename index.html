@@ -126,7 +126,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.14-20';
+const VERSION='2026.12.14-21';
 /* ランキング用:GASのウェブアプリURL(空ならランキングは準備中) */
 const GAS_URL='https://script.google.com/macros/s/AKfycbyNZTXt6LnigbZPBjCJExhwn1OO0uIJ4st_cQ5kiI7q7AGM--CoQyiMmORT5KGoPwe6og/exec';
 const $=id=>document.getElementById(id);
@@ -281,7 +281,7 @@ function panel(mode){
  else if(mode==='retrieve'){
   $('blab').textContent='巻く速さ';
   if(RIG==='N'){bb.style.background='linear-gradient(90deg,rgba(255,255,255,.15) 3%,rgba(95,224,138,.45) 3% 53.3%,rgba(255,90,78,.3) 53.3%)';z.innerHTML='<b style="left:28%">ちょうどいい</b><b style="left:77%">速すぎ</b>'}
-  else{bb.style.background='linear-gradient(90deg,rgba(255,90,78,.35) 3.75%,rgba(95,224,138,.45) 3.75% 27.5%,rgba(255,211,77,.5) 27.5% 80%,rgba(255,90,78,.35) 80%)';z.innerHTML='<b style="left:4%">沈</b><b style="left:16%">ゆっくり</b><b style="left:54%">速巻き</b><b style="left:90%">速すぎ</b>'}
+  else{bb.style.background='linear-gradient(90deg,rgba(255,90,78,.35) 5%,rgba(95,224,138,.45) 5% 43.3%,rgba(255,211,77,.5) 43.3% 91.7%,rgba(255,90,78,.35) 91.7%)';z.innerHTML='<b style="left:3%">沈</b><b style="left:24%">ゆっくり</b><b style="left:67%">速巻き</b><b style="left:94%">速</b>'}
  }
 }
 
@@ -641,17 +641,17 @@ function update(dt,now){
   S.rate=S.rate*.93+(S.turns/dt)*.07;S.turns=0;
   S.D-=S.rate*1.1*dt;
   $('dist').innerHTML=Math.max(0,S.D).toFixed(1)+'<small>m</small>';
-  setBar(S.rate/(RIG==='L'?4:3)*100,'#fff');
+  setBar(S.rate/(RIG==='L'?6:3)*100,'#fff');
   let haz=0,lp='',m='';
   if(RIG==='N'){
    if(S.rate>1.6){m='回収中！一気に巻き取る';haz=0;S.D-=S.rate*1.1*dt;S.fast=1}
    else if(S.rate>.1){m='いい感じ。そのままゆっくり…';haz=.16}
    else{m='止まってる。ゆっくり巻いて底を引こう';haz=.04}
   }else{
-   if(S.rate<.15){S.stop+=dt;m=S.stop>1.5?'沈んでる！巻いて！':'巻き続けて誘おう'}
+   if(S.rate<.3){S.stop+=dt;m=S.stop>1.5?'沈んでる！巻いて！':'巻き続けて誘おう'}
    else{S.stop=Math.max(0,S.stop-dt*3);
-    if(S.rate<=1.1){lp='w';haz=.13;m='ゆっくり巻き。根魚やシーバスが好む'}
-    else if(S.rate<=3.2){lp='f';haz=.13;m='速巻き！青物が追ってくる'}
+    if(S.rate<=2.6){lp='w';haz=.13;m='ゆっくり巻き。根魚やシーバスが好む'}
+    else if(S.rate<=5.5){lp='f';haz=.13;m='速巻き！青物が追ってくる'}
     else{m='速すぎ！魚が追いつけない';haz=0}}
    if(S.stop>3.5){miss('根掛かり！\nルアーをなくした…');return}
   }
