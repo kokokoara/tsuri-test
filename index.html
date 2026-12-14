@@ -104,7 +104,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.14-4';
+const VERSION='2026.12.14-7';
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
 const FLICK=500,SHAKU=170;
@@ -188,6 +188,7 @@ let SPOT=ls('furifuri_spot')||'b',RIG=ls('furifuri_rig')||'U',SPC=ls('furifuri_s
 if(!SPOTS[SPOT])SPOT='b';if(!SPOTS[SPOT].rigs.includes(RIG))RIG=SPOTS[SPOT].rigs[0];
 
 let S={st:'title'};
+let LAST={n:'',k:0};
 let W=0,H=0;
 function resize(){const d=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
 addEventListener('resize',resize);resize();
@@ -294,6 +295,7 @@ function cast(peak){
 function land(now){
  const p=posOf(S.dist);ripples.push({x:p.x,y:p.y,t:now,s:p.s});
  SND.splash();S.grace=now+1300;S.nibs=[];
+ const tr=trail();if(tr){tr.left--;ls('furifuri_trail',JSON.stringify(tr));setTimeout(()=>msg(tr.fish+'のヌシの気配…\n(あと'+tr.left+'投)',1600),1400)}
  if(RIG==='U'){
   S.st='waiting';S.biteAt=PER.bonus?now+1400+Math.random()*1800:now+2500+Math.random()*5500;
   const n=Math.random()*(PER.bonus?2:4)|0;for(let i=0;i<n;i++)S.nibs.push(S.grace+Math.random()*Math.max(0,S.biteAt-S.grace-500));
@@ -312,7 +314,7 @@ function shakuri(){
  S.yose=Math.min(100,S.yose+22);S.tipKick=performance.now()+150;SND.plop();
 }
 function pickFish(lp){
- const sp=curSP();
+ const sp=curSP(),TR=trail();
  const ws=FISH.map(f=>{
   if(!f.p.includes(SPOT)||!f.r.includes(RIG))return 0;
   let w=f.w*(S.power>=f.far?1+S.power:.2);
@@ -322,6 +324,9 @@ function pickFish(lp){
   if(PER.bonus&&f.t>=3)w*=3;
   if(RIG==='L'&&lp&&f.lp&&f.lp!==lp)w*=.3;
   if(sp&&f.n===sp.fish)w*=10;
+  if(!ZK[f.n])w*=3;                                  /* 未発見ボーナス */
+  if(TR&&TR.fish===f.n)w*=4;                         /* ヌシの気配 */
+  if(f.n===LAST.n&&LAST.k>=2)w*=Math.pow(.5,LAST.k-1); /* 群れが散る */
   return w});
  let r=Math.random()*ws.reduce((a,b)=>a+b,0);
  for(let i=0;i<FISH.length;i++){r-=ws[i];if(r<=0&&ws[i]>0)return FISH[i]}
@@ -340,29 +345,59 @@ function hook(){
  const school=RIG==='S'&&S.fish.t<=2&&S.fish.s<=1.3;
  const cnt=school?1+(Math.random()<.45?1:0)+(Math.random()<.2?1:0):1;
  const D=RIG==='L'||RIG==='N'?S.D:S.dist;
- Object.assign(S,{st:'fight',D,D0:D,cnt,T:30,run:false,next:now+1200+Math.random()*1500,slack:0,rate:0,turns:0});
- SND.hook();vib(120);msg(cnt>1?'ヒット！\n'+cnt+'匹かかった！':'ヒット！',1000);panel('fight');
+ const tr=trail();const nushi=Math.random()<(tr&&tr.fish===S.fish.n?.5:.003);
+ Object.assign(S,{st:'fight',D,D0:D,cnt:nushi?1:cnt,nushi,T:30,run:false,next:now+1200+Math.random()*1500,slack:0,rate:0,turns:0});
+ if(nushi){
+  SND.gon();setTimeout(SND.gon,300);vib([400,100,400]);
+  $('flash').style.background='#000';flash(.75,700);setTimeout(()=>$('flash').style.background='#fff',1000);
+  msg('ヌシだ！！\n'+S.fish.n+'のヌシがかかった',2200);
+ }else{SND.hook();vib(120);msg(cnt>1?'ヒット！\n'+cnt+'匹かかった！':'ヒット！',1000)}
+ panel('fight');
 }
 function miss(t,snd){
  S.st='miss';panel('hint');msg(t);hint('');(snd||SND.miss)();
  setTimeout(()=>{if(S.st==='miss')ready()},2000);
 }
+/* ヌシの気配:逃がすと、その釣り場で10投のあいだ同じ魚のヌシが出やすい */
+function trail(){try{const t=JSON.parse(ls('furifuri_trail')||'null');return t&&t.spot===SPOT&&t.left>0?t:null}catch(e){return null}}
+function lost(t,snd){
+ if(S.nushi){ls('furifuri_trail',JSON.stringify({spot:SPOT,fish:S.fish.n,left:10}));t=t.split('\n')[0]+'\nヌシに逃げられた…\nまだ気配が残っている'}
+ miss(t,snd);
+}
 function recover(t){S.st='miss';panel('hint');msg(t);hint('');setTimeout(()=>{if(S.st==='miss')ready()},1400)}
 function caught(){
  const f=S.fish,n=S.cnt||1;S.st='result';panel('hint');msg('');
  const before=found();
- let size=0;for(let i=0;i<n;i++)size=Math.max(size,+(f.min+(f.max-f.min)*Math.random()**1.6).toFixed(1));
- const rec=ZK[f.n]||{count:0,best:0};
+ let size=0,big=false;const nushi=!!S.nushi;
+ if(nushi)size=+(f.max*(1.5+Math.random()*.5)).toFixed(1);
+ else for(let i=0;i<n;i++){
+  let v;if(Math.random()<.05){big=true;v=f.max*(1+Math.random()*.1)}else v=f.min+(f.max-f.min)*Math.random()**1.6;
+  size=Math.max(size,+v.toFixed(1))}
+ const rec=ZK[f.n]||{count:0,best:0,big:0};
  const first=rec.count===0,best=!first&&size>rec.best;
- rec.count+=n;rec.best=Math.max(rec.best,size);ZK[f.n]=rec;ls('furifuri_zk',JSON.stringify(ZK));
+ rec.count+=n;rec.best=Math.max(rec.best,size);if(big)rec.big=(rec.big||0)+1;
+ if(nushi){rec.nushi=Math.max(rec.nushi||0,size);const tr=trail();if(tr&&tr.fish===f.n)ls('furifuri_trail','null')}
+ ZK[f.n]=rec;ls('furifuri_zk',JSON.stringify(ZK));
+ LAST=LAST.n===f.n?{n:f.n,k:LAST.k+1}:{n:f.n,k:1};
  const unlocked=SPECIALS.filter(s=>before<s.need&&found()>=s.need);
- showHud();SND.fan();flash(.5,200);
+ showHud();
+ /* 登録済みの★1はテンポよく */
+ if(f.t===1&&!first&&!big&&!nushi&&!unlocked.length){
+  S.st='toast';tone(880,.12,'triangle',.18);tone(1175,.18,'triangle',.18,null,.1);
+  msg(f.n+(n>1?' ×'+n+' 鈴なり！':'')+'\n'+size+'cm'+(best?' 自己ベスト！':''),1500);
+  setTimeout(()=>{if(S.st==='toast')ready()},1500);return;
+ }
+ SND.fan();flash(.5,200);
+ if(big||nushi){setTimeout(()=>{SND.fan();flash(.7,250)},600);vib([100,60,100,60,300])}
+ if(nushi)setTimeout(()=>{SND.fan();flash(.8,300)},1200);
  $('resCard').innerHTML=
   '<p class="note">釣り上げた！</p>'+
   '<div class="fishart">'+fishSVG(f)+'</div>'+
   '<h2>'+f.n+(n>1?' ×'+n:'')+'</h2>'+
   '<div class="stars">'+stars(f)+'</div>'+
   '<div class="size">'+size+'<span style="font-size:20px">cm</span></div>'+
+  (nushi?'<span class="tag" style="background:#1d1d2b;color:#ffd34d;font-size:18px;padding:4px 16px">'+f.n+'のヌシ 討伐！</span>':'')+
+  (big?'<span class="tag" style="background:#f5a700;color:#fff;font-size:16px">特大サイズ！</span>':'')+
   (n>1?'<span class="tag">鈴なり！</span>':'')+
   (f.t===5?'<span class="tag" style="background:#e0483d;color:#fff">超レア！</span>':'')+
   (first?'<span class="tag">はじめて釣った！</span>':best?'<span class="tag">自己ベスト更新！</span>':'')+
@@ -423,10 +458,10 @@ function fishSVG(f){
 }
 
 function renderZukan(){
- $('zkHead').textContent='釣り図鑑 '+found()+' / '+FISH.length;
+ $('zkHead').innerHTML='釣り図鑑 '+found()+' / '+FISH.length+'<br><span style="font-size:14px">ヌシ討伐 '+FISH.filter(f=>ZK[f.n]&&ZK[f.n].nushi).length+' / '+FISH.length+'</span>';
  $('zkList').innerHTML=FISH.map((f,i)=>{const r=ZK[f.n];
   const hp='<br><span class="hintp">'+f.p.split('').map(c=>SPOTS[c].n).join('・')+'<br>'+f.r.split('').map(c=>RIGS[c].n).join('・')+' / '+(f.t===5?'超レア':TMN[f.tm])+'</span>';
-  return r?'<div>'+fishSVG(f)+'No.'+(i+1)+' '+f.n+'<br><span class="note">'+r.count+'匹 / 最大'+r.best+'cm</span>'+hp+'</div>'
+  return r?'<div>'+fishSVG(f)+'No.'+(i+1)+' '+f.n+'<br><span class="note">'+r.count+'匹 / 最大'+r.best+'cm'+(r.big?'<br>特大 '+r.big+'回':'')+'</span>'+(r.nushi?'<br><span class="tag" style="background:#1d1d2b;color:#ffd34d;font-size:11px">ヌシ討伐 '+r.nushi+'cm</span>':'')+hp+'</div>'
    :'<div class="no"><svg viewBox="0 0 10 4"></svg>No.'+(i+1)+' ？？？<br><span class="stars" style="font-size:12px">'+stars(f)+'</span>'+hp+'</div>'}).join('');
 }
 $('zkBtn').onclick=()=>{renderZukan();$('zukan').classList.remove('hide')};
@@ -505,7 +540,7 @@ function update(dt,now){
  }
  else if(S.st==='bite'&&now>S.biteEnd)miss('逃げられた…\n合わせが遅かった');
  else if(S.st==='fight'){
-  const f=S.fish,str=f.s*(1+.3*(S.cnt-1));
+  const f=S.fish,str=Math.max(S.nushi?1.6:0,f.s*(1+.3*(S.cnt-1))*(S.nushi?1.7:1));
   S.rate=S.rate*.85+(S.turns/dt)*.15;S.turns=0;
   if(now>S.next){
    if(str<.9){S.run=false;S.next=now+9e9}
@@ -516,14 +551,14 @@ function update(dt,now){
   const per=1.6/(.7+str*.1);
   if(S.run)S.D+=dt*str*.8-S.rate*per*.25*dt;else S.D-=S.rate*per*dt;
   S.D=Math.min(S.D,S.D0+15);
-  if(!S.run&&S.T<12)S.slack+=dt;else S.slack=Math.max(0,S.slack-dt*2);
+  if(!S.run&&S.rate<.15)S.slack+=dt;else if(!S.run)S.slack=Math.max(0,S.slack-dt*2);
   const T=Math.min(100,S.T);
   setBar(T,T>85?'#ff5a4e':T>60?'#ffd34d':'#5fe08a');
   $('dist').innerHTML=Math.max(0,S.D).toFixed(1)+'<small>m</small>';
-  $('fmsg').textContent=S.run?'暴れてる！巻くのを止めて耐えろ！':S.slack>1?'糸がゆるんでる！巻いて！':T>85?'切れそう！ゆっくり！':'ぐるぐる巻け！';
+  $('fmsg').textContent=(S.nushi?'【ヌシ】':'')+(S.run?'暴れてる！巻くのを止めて耐えろ！':S.slack>1?'糸がゆるんでる！巻いて！':T>85?'切れそう！ゆっくり！':'ぐるぐる巻け！');
   $('fmsg').style.color=S.run||T>85?'#ff8a80':'#fff';
-  if(S.T>=100)miss('ブチッ！\n糸が切れた…',SND.snap);
-  else if(S.slack>2.5)miss('糸がゆるんで\n外れた…');
+  if(S.T>=100)lost('ブチッ！\n糸が切れた…',SND.snap);
+  else if(S.slack>2.5)lost('糸がゆるんで\n外れた…');
   else if(S.D<=0)caught();
  }
 }
