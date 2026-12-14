@@ -132,7 +132,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.15-31';
+const VERSION='2026.12.15-32';
 /* ===== 調整用の設定(ここを変えるだけでバランス調整できる) ===== */
 const CFG={
  SAVE_GEN:'2',        /* 図鑑データの世代。全員の記録をリセットしたいときは数字を1つ上げる */
@@ -140,7 +140,7 @@ const CFG={
  SEASON_DOWN:.6,      /* 旬以外の魚の出やすさ(倍) */
  UNFOUND_BONUS:3,     /* まだ釣っていない魚の出やすさ(倍) */
  BIG_RATE:.05,        /* 特大サイズの確率 */
- NUSHI_RATE:.003,     /* ヌシの確率 */
+ NUSHI_RATE:.01,      /* ヌシの確率(魚がかかるたび。1%=平均100匹に1回) */
  TRAIL_CASTS:10,      /* ヌシの気配が残る投数 */
  TRAIL_NUSHI:.5,      /* 気配中にその魚がかかったときのヌシ確率 */
  TRAIL_UP:4,          /* 気配中のその魚の出やすさ(倍) */
