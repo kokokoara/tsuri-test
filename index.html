@@ -99,7 +99,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
       </div>
     </div>
     <div id="hint"></div>
-    <button id="tap">センサーが反応しないときはここをタップ</button>
+    <button id="tap" class="hide">しゃくる(タップでもOK)</button>
   </div>
 </div>
 <div id="flash"></div>
@@ -132,7 +132,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.15-28';
+const VERSION='2026.12.15-30';
 /* ===== 調整用の設定(ここを変えるだけでバランス調整できる) ===== */
 const CFG={
  SAVE_GEN:'2',        /* 図鑑データの世代。全員の記録をリセットしたいときは数字を1つ上げる */
@@ -145,7 +145,9 @@ const CFG={
  TRAIL_NUSHI:.5,      /* 気配中にその魚がかかったときのヌシ確率 */
  TRAIL_UP:4,          /* 気配中のその魚の出やすさ(倍) */
  SPECIAL_UP:10,       /* 特殊仕掛けの対象魚の出やすさ(倍) */
- MAZUME_RARE_UP:3     /* マヅメ中の★3以上の出やすさ(倍) */
+ MAZUME_RARE_UP:3,    /* マヅメ中の★3以上の出やすさ(倍) */
+ SABIKI_DEPTH:[16,24],/* サビキでかかった魚を巻き上げる距離(m) */
+ SABIKI_REEL:.5       /* サビキの1回転で寄る距離の倍率(小さいほど長く巻ける) */
 };
 /* ランキング用:GASのウェブアプリURL(空ならランキングは準備中) */
 const GAS_URL='https://script.google.com/macros/s/AKfycbyNZTXt6LnigbZPBjCJExhwn1OO0uIJ4st_cQ5kiI7q7AGM--CoQyiMmORT5KGoPwe6og/exec';
@@ -311,9 +313,9 @@ function panel(mode){
  $('reelUI').classList.toggle('hide',mode==='hint');
  $('reelWrap').classList.toggle('hide',mode==='yose');
  $('hint').classList.toggle('hide',mode==='retrieve'||mode==='fight');
- $('tap').classList.toggle('hide',mode==='retrieve'||mode==='fight');
+ $('tap').classList.toggle('hide',mode!=='yose'); /* キャストと合わせはスマホを振る操作だけ。ボタンはサビキのしゃくり用のみ */
  $('tap').classList.toggle('big',mode==='yose');
- $('tap').textContent=mode==='yose'?'しゃくる(タップでもOK)':'センサーが反応しないときはここをタップ';
+ $('tap').textContent='しゃくる(タップでもOK)';
  const z=$('zlab'),bb=$('barbox');
  if(mode==='fight'){$('blab').textContent='糸の張り';bb.style.background='';z.innerHTML=''}
  else if(mode==='yose'){$('blab').textContent='まき餌';bb.style.background='';z.innerHTML='';$('fmsg').textContent='小さく上下にしゃくって魚を寄せよう'}
@@ -348,7 +350,7 @@ function flick(rot){
  else if(S.st==='waiting'&&RIG!=='S'&&now>S.grace)miss(RIG==='N'?'早合わせ！\nまだコツコツの段階だった':'早すぎ！\nエサだけ取られた…');
  else if(S.st==='bite')hook();
 }
-$('tap').onclick=()=>{initAudio();if(S.st==='waiting'&&RIG==='S'){shakuri();return}lastFlick=performance.now();flick(1100+Math.random()*900)};
+$('tap').onclick=()=>{initAudio();if(S.st==='waiting'&&RIG==='S')shakuri()};
 
 /* ---------- flow ---------- */
 let ripples=[];
@@ -427,7 +429,8 @@ function hook(){
  const now=performance.now();
  const school=RIG==='S'&&S.fish.t<=2&&S.fish.s<=1.3;
  const cnt=school?1+(Math.random()<.45?1:0)+(Math.random()<.2?1:0):1;
- const D=RIG==='L'||RIG==='N'?S.D:S.dist;
+ /* サビキは底から巻き上げる分、巻く距離を長めにとる */
+ const D=RIG==='L'||RIG==='N'?S.D:RIG==='S'?CFG.SABIKI_DEPTH[0]+Math.random()*(CFG.SABIKI_DEPTH[1]-CFG.SABIKI_DEPTH[0]):S.dist;
  const tr=trail();const nushi=Math.random()<(tr&&tr.fish===S.fish.n?CFG.TRAIL_NUSHI:CFG.NUSHI_RATE);
  Object.assign(S,{st:'fight',mode:'run',cut:0,jumpAt:0,jumpChk:true,D,D0:D,cnt:nushi?1:cnt,nushi,ft0:now,maxR:0,spurt:false,T:30,run:false,next:now+1200+Math.random()*1500,slack:0,rate:0,turns:0});
  if(nushi){
@@ -748,7 +751,7 @@ function update(dt,now){
   else if(hold||grace)target=30+s2*5+S.rate*(3+s2);
   else target=65+str*8+S.rate*(10+str*4);
   S.T+=(target-S.T)*Math.min(1,dt*(S.run?2:2.5));
-  const per=2.2/(.7+str*.1);
+  const per=2.2/(.7+str*.1)*(RIG==='S'?CFG.SABIKI_REEL:1);
   if(!S.run)S.D-=S.rate*per*dt;
   else if(S.mode==='stick'){if(S.rate>2.2)S.D-=S.rate*per*.35*dt}
   else if(hold)S.D+=dt*str*.4-S.rate*per*.5*dt;
