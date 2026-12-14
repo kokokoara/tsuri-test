@@ -126,7 +126,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.14-23';
+const VERSION='2026.12.14-24';
 /* ランキング用:GASのウェブアプリURL(空ならランキングは準備中) */
 const GAS_URL='https://script.google.com/macros/s/AKfycbyNZTXt6LnigbZPBjCJExhwn1OO0uIJ4st_cQ5kiI7q7AGM--CoQyiMmORT5KGoPwe6og/exec';
 const $=id=>document.getElementById(id);
@@ -305,6 +305,7 @@ function onMotion(e){
 function flick(rot){
  const now=performance.now();
  if(S.st==='ready'){S.st='swing';S.peak=rot;setTimeout(()=>cast(S.peak),220)}
+ else if(S.st==='retrieve'&&S.nib&&now>S.grace)miss('早合わせ！\nまだコツコツの段階だった');
  else if(S.st==='waiting'&&RIG!=='S'&&now>S.grace)miss(RIG==='N'?'早合わせ！\nまだコツコツの段階だった':'早すぎ！\nエサだけ取られた…');
  else if(S.st==='bite')hook();
 }
@@ -380,7 +381,7 @@ function bite(now,lp){
  S.tipKick=S.biteEnd;
  if(RIG==='L'){SND.gon();vib(250);flash(.7,140);msg('ゴンッ！\n合わせろ！')}
  else{flash(.85,180);setTimeout(()=>flash(.6,140),260);SND.bite();vib([200,80,200]);msg(RIG==='U'?'アタリ！\n合わせろ！':'グッ！\n合わせろ！')}
- panel('hint');hint('');
+ if(RIG!=='N')panel('hint');else{$('fmsg').textContent='グッ！今だ、合わせろ！';$('fmsg').style.color='#ffd34d'}hint('');
 }
 function hook(){
  const now=performance.now();
@@ -646,7 +647,14 @@ function update(dt,now){
   $('dist').innerHTML=Math.max(0,S.D).toFixed(1)+'<small>m</small>';
   setBar(S.rate/(RIG==='L'?6:3)*100,'#fff');
   let haz=0,lp='',m='';
-  if(RIG==='N'){
+  if(RIG==='N'&&S.nib){
+   /* 前アタリ中も巻き続けられる。速く巻きすぎると魚が離れる */
+   for(let i=S.nibs.length-1;i>=0;i--)if(now>=S.nibs[i].t){const k=S.nibs[i].k;S.nibs.splice(i,1);S.tipKick=now+100+k*150;SND.koko(k)}
+   if(S.rate>1.6){S.nib=false;S.calm=now+1500;msg('速すぎて\n魚が離れた…',1200)}
+   else if(now>=S.biteAt){S.nib=false;bite(now);return}
+   m='コツコツ…来てる！まだ合わせるな';haz=0;
+  }
+  else if(RIG==='N'){
    if(S.rate>1.6){m='回収中！一気に巻き取る';haz=0;S.D-=S.rate*1.1*dt;S.fast=1}
    else if(S.rate>.1){m='いい感じ。そのままゆっくり…';haz=.16}
    else{m='止まってる。ゆっくり巻いて底を引こう';haz=.04}
@@ -662,7 +670,7 @@ function update(dt,now){
   if(PER.bonus)haz*=2.2;
   if(now>S.calm&&Math.random()<dt*haz){
    if(RIG==='L')bite(now,lp);
-   else{S.st='waiting';S.grace=now;S.biteAt=now+700+Math.random()*2600;S.nibs=nibPattern(now-300,S.biteAt,5);if(!S.nibs.length)S.nibs.push({t:now+200,k:.8})}
+   else{S.nib=true;S.grace=now;S.biteAt=now+700+Math.random()*2600;S.nibs=nibPattern(now-300,S.biteAt,5);if(!S.nibs.length)S.nibs.push({t:now+200,k:.8})}
   }
   else if(S.D<=1){recover(RIG==='L'?'回収…\nもう一度投げよう':S.fast?'回収完了！\n投げ直そう':'回収…\nエサが残ってる。投げ直そう')}
  }
