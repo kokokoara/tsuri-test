@@ -59,6 +59,18 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 .zk .no{opacity:.5}
 .hintp{font-size:11px;opacity:.8;font-weight:400}
 .note{font-size:12px;opacity:.7}
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tabs button{flex:1;min-height:40px;border:0;border-radius:10px;background:#e4eef5;color:#0b3e63;font-weight:800}
+.tabs button.on{background:#0b3e63;color:#fff}
+.rk{text-align:left;font-size:14px}
+.rk .ln{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid #e4eef5}
+.rk .ln.me{background:#fff1c2;border-radius:8px}
+.rk .ln b{font-size:16px;text-align:center}
+.rk .fh{font-weight:800;margin-top:10px}
+.rk .sub{font-size:12px;opacity:.75}
+.nm{display:flex;gap:6px;margin-top:8px}
+.nm input{flex:1;min-width:0;font-size:16px;padding:10px;border:2px solid #b6c6d2;border-radius:10px}
+.nm button{border:0;border-radius:10px;background:#ffd34d;color:#3a2a00;font-weight:800;padding:0 14px}
 </style>
 </head>
 <body>
@@ -90,21 +102,27 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
       <li><b>釣り場と仕掛け</b>を選ぶ(サビキ・ちょい投げ・ウキ・ルアー)</li>
       <li><b>キャスト</b>:スマホを振って投げる</li>
       <li><b>アタリ</b>が来たら、手首をクイッと返して合わせる</li>
-      <li><b>巻き上げ</b>:赤いノブを時計回りにぐるぐる。魚が暴れたら、矢印の方向へスマホを傾けて耐える(画面の左右を押してもOK)</li>
+      <li><b>巻き上げ</b>:赤いノブを時計回りにぐるぐる。魚が暴れたら、影が走った方と反対にスマホを傾けて耐える(画面の左右を押してもOK)</li>
       <li>朝夕の<b>マヅメ</b>は入れ食いのボーナスタイム</li>
     </ol>
     <p class="note">ストラップを付けるか、しっかり握って遊んでください</p>
+    <div id="tLogin" style="margin-top:6px"></div>
     <button class="btn" id="start">釣りを始める</button>
     <p class="note" id="ver"></p>
   </div>
 </div>
 <div class="ov hide" id="pickOv"><div class="card"><h2 id="pickHead">釣り場をえらぶ</h2><div id="pickList"></div></div></div>
 <div class="ov hide" id="result"><div class="card" id="resCard"></div></div>
-<div class="ov hide" id="zukan"><div class="card"><h2 id="zkHead">釣り図鑑</h2><div class="zk" id="zkList"></div><button class="btn sub" id="zkClose">閉じる</button></div></div>
+<div class="ov hide" id="zukan"><div class="card"><h2 id="zkHead">釣り図鑑</h2><div class="zk" id="zkList"></div><button class="btn" id="rkOpen">みんなのランキング</button><button class="btn sub" id="zkClose">閉じる</button></div></div>
+<div class="ov hide" id="rank"><div class="card"><h2>みんなのランキング</h2><div id="rkMe"></div>
+<div class="tabs"><button data-t="zk" class="on">図鑑</button><button data-t="nu">ヌシ</button><button data-t="fi">魚ごと</button></div>
+<div class="rk" id="rkList"></div><button class="btn sub" id="rkClose">閉じる</button></div></div>
 
 <script>
 {
-const VERSION='2026.12.14-12';
+const VERSION='2026.12.14-16';
+/* ランキング用:GASのウェブアプリURL(空ならランキングは準備中) */
+const GAS_URL='https://script.google.com/macros/s/AKfycbyNZTXt6LnigbZPBjCJExhwn1OO0uIJ4st_cQ5kiI7q7AGM--CoQyiMmORT5KGoPwe6og/exec';
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
 const FLICK=500,SHAKU=170;
@@ -389,7 +407,7 @@ function caught(){
  ZK[f.n]=rec;ls('furifuri_zk',JSON.stringify(ZK));
  LAST=LAST.n===f.n?{n:f.n,k:LAST.k+1}:{n:f.n,k:1};
  const unlocked=SPECIALS.filter(s=>before<s.need&&found()>=s.need);
- showHud();
+ showHud();sync('sync');
  /* 登録済みの★1はテンポよく */
  if(f.t===1&&!first&&!big&&!nushi&&!unlocked.length){
   S.st='toast';tone(880,.12,'triangle',.18);tone(1175,.18,'triangle',.18,null,.1);
@@ -478,6 +496,76 @@ function renderZukan(){
 }
 $('zkBtn').onclick=()=>{renderZukan();$('zukan').classList.remove('hide')};
 $('zkClose').onclick=()=>$('zukan').classList.add('hide');
+
+/* ---------- ランキング ---------- */
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let PNAME=ls('furifuri_name')||'';
+let RK=null,RKTAB='zk';
+const normName=v=>String(v||'').normalize('NFKC').trim().slice(0,10);
+/* サーバーと記録を合わせる(sync=手元の記録も送る / load=送らずに読むだけ) */
+async function sync(action){
+ if(!GAS_URL||!PNAME)return false;
+ try{
+  const r=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:action||'sync',name:PNAME,save:action==='load'?{}:ZK})});
+  const d=await r.json();
+  if(d&&d.ok&&d.save){ZK=d.save;ls('furifuri_zk',JSON.stringify(ZK));showHud();return true}
+ }catch(e){}
+ return false;
+}
+function renderMe(){
+ $('rkMe').innerHTML=(PNAME?'<p style="margin:4px 0"><b>'+esc(PNAME)+'</b> でログイン中</p>':'<p class="note">ニックネームでログインすると、記録がランキングにのり、別のスマホでも続きから遊べます</p>')+
+  '<div class="nm"><input id="nmIn" maxlength="10" placeholder="ニックネーム(本名はさけてね)" value=""><button id="nmSave">'+(PNAME?'切り替え':'ログイン')+'</button></div>';
+ $('nmSave').onclick=async()=>{
+  const v=normName($('nmIn').value);if(!v||v===PNAME)return;
+  $('rkMe').innerHTML='<p>ログイン中…</p>';
+  const err=await doLogin(v);renderMe();if(err)$('rkMe').insertAdjacentHTML('beforeend','<p class="note" style="color:#e0483d;opacity:1">'+err+'</p>');loadRank();
+ };
+}
+/* ログイン:はじめては手元の記録を持っていく。別の名前への切り替えは、その名前の記録を読み込む */
+async function doLogin(v){
+ const old=PNAME,first=!old;
+ PNAME=v;ls('furifuri_name',v);
+ if(!GAS_URL){if(!first){ZK={};ls('furifuri_zk','{}')}showHud();renderTitle();return ''}
+ const ok=await sync(first?'sync':'load');
+ if(!ok){
+  if(first){showHud();renderTitle();return '通信できませんでした。記録はこのスマホに残っていて、次に釣ったときに送られます'}
+  PNAME=old;ls('furifuri_name',old);showHud();renderTitle();return '通信できませんでした。電波のよいところでもう一度試してください';
+ }
+ renderTitle();return '';
+}
+function renderTitle(){
+ const t=$('tLogin');if(!t)return;
+ if(PNAME&&!t.dataset.edit){
+  t.innerHTML='<p style="font-weight:800;font-size:18px;margin:4px 0">'+esc(PNAME)+'さん、おかえり！</p><button id="tChg" style="border:0;background:none;color:#1673a8;text-decoration:underline;font-size:13px">ほかの名前で遊ぶ</button>';
+  $('tChg').onclick=()=>{t.dataset.edit='1';renderTitle()};
+ }else{
+  t.innerHTML='<div class="nm"><input id="tName" maxlength="10" placeholder="ニックネーム(本名はさけてね)"></div><p class="note" style="margin:4px 0">ニックネームを入れると、記録がランキングにのり、別のスマホでも続きから遊べます(入れなくても遊べます)</p>';
+ }
+}
+async function loadRank(){
+ if(!GAS_URL){$('rkList').innerHTML='<p>ランキングは準備中です</p>';return}
+ $('rkList').innerHTML='<p>読み込み中…</p>';
+ try{const r=await fetch(GAS_URL+'?t='+Date.now());RK=await r.json();renderRank()}
+ catch(e){$('rkList').innerHTML='<p>読み込めませんでした。電波のよいところでもう一度開いてください</p>'}
+}
+function renderRank(){
+ if(!RK)return;
+ document.querySelectorAll('#rank .tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===RKTAB));
+ const line=(i,name,val)=>'<div class="ln'+(name===PNAME?' me':'')+'"><b>'+(i+1)+'</b><span>'+esc(name)+'</span><span>'+val+'</span></div>';
+ let h='';
+ if(RKTAB==='zk'){h=RK.slice().sort((a,b)=>b.found-a.found).map((p,i)=>line(i,p.name,p.found+' / '+FISH.length+'種')).join('')}
+ else if(RKTAB==='nu'){const l=RK.filter(p=>p.nushi>0).sort((a,b)=>b.nushi-a.nushi);h=l.length?l.map((p,i)=>line(i,p.name,p.nushi+'匹')).join(''):'<p>まだ誰もヌシを討伐していません</p>'}
+ else{
+  FISH.forEach((f,k)=>{const l=RK.filter(p=>p.best&&p.best[f.n]).map(p=>({name:p.name,v:+p.best[f.n]})).sort((a,b)=>b.v-a.v).slice(0,3);
+   if(!l.length)return;
+   h+='<div class="fh">No.'+(k+1)+' '+f.n+'</div>'+l.map((x,i)=>line(i,x.name,x.v+'cm')).join('')});
+  if(!h)h='<p>まだ記録がありません</p>';
+ }
+ $('rkList').innerHTML=h;
+}
+document.querySelectorAll('#rank .tabs button').forEach(b=>b.onclick=()=>{RKTAB=b.dataset.t;renderRank()});
+$('rkOpen').onclick=()=>{$('zukan').classList.add('hide');$('rank').classList.remove('hide');renderMe();loadRank()};
+$('rkClose').onclick=()=>$('rank').classList.add('hide');
 
 function openSpots(){
  $('pickHead').textContent='釣り場をえらぶ';
@@ -698,14 +786,19 @@ let last=performance.now();
 function loop(now){const dt=Math.min(.05,Math.max(.001,(now-last)/1000));last=now;update(dt,now);draw(now);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
+let motionOn=false;
 $('start').onclick=async()=>{
  initAudio();
+ /* iPhoneのセンサー許可は、ボタンを押した直後に求める必要があるので先に行う */
  try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){await DeviceMotionEvent.requestPermission()}}catch(e){}
  try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){await DeviceOrientationEvent.requestPermission()}}catch(e){}
- addEventListener('devicemotion',onMotion);
+ if(!motionOn){addEventListener('devicemotion',onMotion);motionOn=true}
+ const tn=$('tName')&&normName($('tName').value);
+ if(tn&&tn!==PNAME){$('start').textContent='ログイン中…';const err=await doLogin(tn);$('start').textContent='釣りを始める';delete $('tLogin').dataset.edit;renderTitle();if(err){$('tLogin').insertAdjacentHTML('beforeend','<p class="note" style="color:#e0483d;opacity:1">'+err+'</p>');if(PNAME!==tn)return}}
+ else if(PNAME)sync('sync');
  $('title').classList.add('hide');S.st='pick';openSpots();
 };
-showHud();calcPeriod();setInterval(calcPeriod,20000);
+showHud();renderTitle();calcPeriod();setInterval(calcPeriod,20000);
 
 /* ---------- 新しい版の自動チェック ---------- */
 $('ver').textContent='バージョン '+VERSION;
