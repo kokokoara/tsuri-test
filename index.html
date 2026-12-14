@@ -58,6 +58,11 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 .fpic.gold{box-shadow:0 0 0 3px #f5a700,0 0 18px rgba(245,167,0,.6)}
 .fpic.nushi{box-shadow:0 0 0 3px #1d1d2b,0 0 0 6px #ffd34d}
 .zk .fpic{border-radius:8px;margin-bottom:4px}
+#quick{position:fixed;left:16px;right:16px;top:14%;z-index:4;display:flex;justify-content:center}
+#quick .qcard{width:100%;max-width:340px;background:#fff;color:#0b3e63;border-radius:18px;padding:10px 10px 12px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35);animation:qpop .25s ease-out}
+#quick .fpic{margin:0 0 6px}
+#quick b{font-size:20px}
+@keyframes qpop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
 .zk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .zk div{background:#eef4f8;border-radius:12px;padding:8px;font-size:13px;font-weight:700}
 .zk svg{width:100%;height:46px}
@@ -117,6 +122,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
     <p class="note" id="ver"></p>
   </div>
 </div>
+<div id="quick" class="hide"><div class="qcard"><div id="qpic"></div><div id="qtxt"></div></div></div>
 <div class="ov hide" id="pickOv"><div class="card"><h2 id="pickHead">釣り場をえらぶ</h2><div id="pickList"></div></div></div>
 <div class="ov hide" id="result"><div class="card" id="resCard"></div></div>
 <div class="ov hide" id="zukan"><div class="card"><h2 id="zkHead">釣り図鑑</h2><div class="zk" id="zkList"></div><button class="btn" id="rkOpen">みんなのランキング</button><button class="btn sub" id="zkClose">閉じる</button></div></div>
@@ -126,7 +132,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.15-27';
+const VERSION='2026.12.15-28';
 /* ===== 調整用の設定(ここを変えるだけでバランス調整できる) ===== */
 const CFG={
  SAVE_GEN:'2',        /* 図鑑データの世代。全員の記録をリセットしたいときは数字を1つ上げる */
@@ -463,8 +469,12 @@ function caught(){
  /* 登録済みの★1はテンポよく */
  if(f.t===1&&!first&&!big&&!nushi&&!unlocked.length){
   S.st='toast';tone(880,.12,'triangle',.18);tone(1175,.18,'triangle',.18,null,.1);
-  msg(dn(f)+(n>1?' ×'+n+' 鈴なり！':'')+'\n'+size+'cm'+(best?' 自己ベスト！':''),1500);
-  setTimeout(()=>{if(S.st==='toast')ready()},1500);return;
+  /* 画像つきの小さなカードを出して、すぐ次へ(タップで早送り) */
+  $('qpic').innerHTML=fishPic(f,'');
+  $('qtxt').innerHTML='<b>'+dn(f)+(n>1?' ×'+n:'')+'</b><br><span style="font-size:22px;font-weight:900;color:#e0483d">'+size+'cm</span>'+(n>1?' <span class="tag">鈴なり！</span>':'')+(best?' <span class="tag">自己ベスト！</span>':'');
+  $('quick').classList.remove('hide');msg('');
+  const done=()=>{$('quick').classList.add('hide');$('quick').onclick=null;if(S.st==='toast')ready()};
+  $('quick').onclick=done;setTimeout(done,2000);return;
  }
  setTimeout(()=>{
  SND.fan();flash(.5,200);
