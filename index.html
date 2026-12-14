@@ -104,7 +104,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.14-7';
+const VERSION='2026.12.14-8';
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
 const FLICK=500,SHAKU=170;
@@ -256,7 +256,7 @@ function panel(mode){
  else if(mode==='yose'){$('blab').textContent='まき餌';bb.style.background='';z.innerHTML='';$('fmsg').textContent='小さく上下にしゃくって魚を寄せよう'}
  else if(mode==='retrieve'){
   $('blab').textContent='巻く速さ';
-  if(RIG==='N'){bb.style.background='linear-gradient(90deg,rgba(255,255,255,.15) 3%,rgba(95,224,138,.45) 3% 30%,rgba(255,255,255,.15) 30%)';z.innerHTML='<b style="left:16%">ゆっくり(ここ)</b><b style="left:70%">速すぎ</b>'}
+  if(RIG==='N'){bb.style.background='linear-gradient(90deg,rgba(255,255,255,.15) 3%,rgba(95,224,138,.45) 3% 53.3%,rgba(255,90,78,.3) 53.3%)';z.innerHTML='<b style="left:28%">ちょうどいい</b><b style="left:77%">速すぎ</b>'}
   else{bb.style.background='linear-gradient(90deg,rgba(255,90,78,.35) 3.75%,rgba(95,224,138,.45) 3.75% 27.5%,rgba(255,211,77,.5) 27.5% 80%,rgba(255,90,78,.35) 80%)';z.innerHTML='<b style="left:4%">沈</b><b style="left:16%">ゆっくり</b><b style="left:54%">速巻き</b><b style="left:90%">速すぎ</b>'}
  }
 }
@@ -519,7 +519,7 @@ function update(dt,now){
   setBar(S.rate/(RIG==='L'?4:3)*100,'#fff');
   let haz=0,lp='',m='';
   if(RIG==='N'){
-   if(S.rate>.9){m='速すぎ！魚が追いつけない';haz=0}
+   if(S.rate>1.6){m='速すぎ！魚が追いつけない';haz=0}
    else if(S.rate>.1){m='いい感じ。そのままゆっくり…';haz=.16}
    else{m='止まってる。ゆっくり巻いて底を引こう';haz=.04}
   }else{
