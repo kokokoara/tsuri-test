@@ -53,6 +53,11 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 .tag{display:inline-block;background:#ffd34d;color:#3a2a00;border-radius:99px;padding:2px 12px;font-weight:800;font-size:14px;margin:2px}
 .stars{color:#f5a700;font-size:18px;letter-spacing:2px}
 .fishart{width:80%;max-width:260px;margin:6px auto}
+.fpic{position:relative;width:100%;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:#0b3e63;margin:2px 0 8px}
+.fpic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fpic.gold{box-shadow:0 0 0 3px #f5a700,0 0 18px rgba(245,167,0,.6)}
+.fpic.nushi{box-shadow:0 0 0 3px #1d1d2b,0 0 0 6px #ffd34d}
+.zk .fpic{border-radius:8px;margin-bottom:4px}
 .zk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .zk div{background:#eef4f8;border-radius:12px;padding:8px;font-size:13px;font-weight:700}
 .zk svg{width:100%;height:46px}
@@ -121,7 +126,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.14-18';
+const VERSION='2026.12.14-19';
 /* ランキング用:GASのウェブアプリURL(空ならランキングは準備中) */
 const GAS_URL='https://script.google.com/macros/s/AKfycbyNZTXt6LnigbZPBjCJExhwn1OO0uIJ4st_cQ5kiI7q7AGM--CoQyiMmORT5KGoPwe6og/exec';
 const $=id=>document.getElementById(id);
@@ -370,7 +375,7 @@ function pickFish(lp){
  return FISH.find((f,i)=>ws[i]>0)||FISH[2];
 }
 function bite(now,lp){
- S.fish=pickFish(lp);S.st='bite';
+ S.fish=pickFish(lp);preloadFish(S.fish);S.st='bite';
  S.biteEnd=now+(RIG==='S'?1700:RIG==='L'?650:S.fish.win);
  S.tipKick=S.biteEnd;
  if(RIG==='L'){SND.gon();vib(250);flash(.7,140);msg('ゴンッ！\n合わせろ！')}
@@ -432,7 +437,7 @@ function caught(){
  if(nushi)setTimeout(()=>{SND.fan();flash(.8,300)},1200);
  $('resCard').innerHTML=
   '<p class="note">釣り上げた！</p>'+
-  '<div class="fishart">'+fishSVG(f)+'</div>'+
+  fishPic(f,nushi?'nushi':big?'gold':'')+
   '<h2>'+f.n+(n>1?' ×'+n:'')+'</h2>'+
   '<div class="stars">'+stars(f)+'</div>'+
   '<div class="size">'+size+'<span style="font-size:20px">cm</span></div>'+
@@ -454,6 +459,13 @@ const stars=f=>'★'.repeat(f.t);
 
 const eyeS=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#fff"/><circle cx="'+(x-1)+'" cy="'+y+'" r="'+r*.55+'" fill="#111"/>';
 function spots(f,cx,cy,rx,ry,n){let s='';for(let i=0;i<n;i++){const a=i*2.39996,k=Math.sqrt((i+.5)/n);s+='<circle cx="'+(cx+Math.cos(a)*rx*k*.85).toFixed(1)+'" cy="'+(cy+Math.sin(a)*ry*k*.8).toFixed(1)+'" r="'+(2.2+(i%3))+'" fill="'+f.sp+'" opacity=".75"/>'}return s}
+/* 魚の画像(img/01.jpg〜50.jpg)。読み込めないときはプログラムで描いた絵に切り替える */
+const imgSrc=f=>'img/'+String(FISH.indexOf(f)+1).padStart(2,'0')+'.jpg';
+function fishPic(f,cls){
+ return '<div class="fpic '+(cls||'')+'"><img src="'+imgSrc(f)+'" alt="'+f.n+'" loading="lazy" onerror="this.parentNode.outerHTML=\'<div class=&quot;fishart&quot;>\'+window.__fsvg('+FISH.indexOf(f)+')+\'</div>\'"></div>';
+}
+window.__fsvg=i=>fishSVG(FISH[i]);
+function preloadFish(f){try{const im=new Image();im.src=imgSrc(f)}catch(e){}}
 function fishSVG(f){
  const c=f.c,fc=f.fc||c,sh=f.sh||'f',id='k'+FISH.indexOf(f);
  const open='<svg viewBox="-50 0 260 100" width="100%">',close='</svg>';
@@ -503,7 +515,7 @@ function renderZukan(){
  $('zkHead').innerHTML='釣り図鑑 '+found()+' / '+FISH.length+'<br><span style="font-size:14px">ヌシ討伐 '+FISH.filter(f=>ZK[f.n]&&ZK[f.n].nushi).length+' / '+FISH.length+'</span>';
  $('zkList').innerHTML=FISH.map((f,i)=>{const r=ZK[f.n];
   const hp='<br><span class="hintp">'+f.p.split('').map(c=>SPOTS[c].n).join('・')+'<br>'+f.r.split('').map(c=>RIGS[c].n).join('・')+' / '+(f.t===5?'超レア':TMN[f.tm])+'</span>';
-  return r?'<div>'+fishSVG(f)+'No.'+(i+1)+' '+f.n+'<br><span class="note">'+r.count+'匹 / 最大'+r.best+'cm'+(r.big?'<br>特大 '+r.big+'回':'')+'</span>'+(r.nushi?'<br><span class="tag" style="background:#1d1d2b;color:#ffd34d;font-size:11px">ヌシ討伐 '+r.nushi+'cm</span>':'')+hp+'</div>'
+  return r?'<div>'+fishPic(f,r.nushi?'nushi':'')+'No.'+(i+1)+' '+f.n+'<br><span class="note">'+r.count+'匹 / 最大'+r.best+'cm'+(r.big?'<br>特大 '+r.big+'回':'')+'</span>'+(r.nushi?'<br><span class="tag" style="background:#1d1d2b;color:#ffd34d;font-size:11px">ヌシ討伐 '+r.nushi+'cm</span>':'')+hp+'</div>'
    :'<div class="no"><svg viewBox="0 0 10 4"></svg>No.'+(i+1)+' ？？？<br><span class="stars" style="font-size:12px">'+stars(f)+'</span>'+hp+'</div>'}).join('');
 }
 $('zkBtn').onclick=()=>{renderZukan();$('zukan').classList.remove('hide')};
