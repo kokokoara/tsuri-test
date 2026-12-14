@@ -76,7 +76,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 <body>
 <div id="app">
   <canvas id="cv"></canvas>
-  <div id="hud"><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip" id="spotBtn">防波堤</button><span class="chip" id="timeChip">昼</span></div><button class="chip" id="zkBtn">図鑑</button></div>
+  <div id="hud"><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip" id="spotBtn">防波堤</button><span class="chip" id="timeChip">昼</span></div><div style="display:flex;gap:6px;flex:none"><button class="chip" id="rkBtn" style="background:#e4eef5;color:#0b3e63">ランキング</button><button class="chip" id="zkBtn">図鑑</button></div></div>
   <div id="msg"></div>
   <div id="panel">
     <div id="reelUI" class="hide">
@@ -108,6 +108,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
     <p class="note">ストラップを付けるか、しっかり握って遊んでください</p>
     <div id="tLogin" style="margin-top:6px"></div>
     <button class="btn" id="start">釣りを始める</button>
+    <button class="btn sub" id="tRank">みんなのランキング</button>
     <p class="note" id="ver"></p>
   </div>
 </div>
@@ -120,7 +121,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.14-16';
+const VERSION='2026.12.14-17';
 /* ランキング用:GASのウェブアプリURL(空ならランキングは準備中) */
 const GAS_URL='https://script.google.com/macros/s/AKfycbyNZTXt6LnigbZPBjCJExhwn1OO0uIJ4st_cQ5kiI7q7AGM--CoQyiMmORT5KGoPwe6og/exec';
 const $=id=>document.getElementById(id);
@@ -564,7 +565,8 @@ function renderRank(){
  $('rkList').innerHTML=h;
 }
 document.querySelectorAll('#rank .tabs button').forEach(b=>b.onclick=()=>{RKTAB=b.dataset.t;renderRank()});
-$('rkOpen').onclick=()=>{$('zukan').classList.add('hide');$('rank').classList.remove('hide');renderMe();loadRank()};
+function openRank(){$('zukan').classList.add('hide');$('rank').classList.remove('hide');renderMe();loadRank()}
+$('rkOpen').onclick=openRank;$('rkBtn').onclick=openRank;$('tRank').onclick=openRank;
 $('rkClose').onclick=()=>$('rank').classList.add('hide');
 
 function openSpots(){
