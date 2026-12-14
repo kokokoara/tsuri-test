@@ -132,7 +132,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.15-30';
+const VERSION='2026.12.15-31';
 /* ===== 調整用の設定(ここを変えるだけでバランス調整できる) ===== */
 const CFG={
  SAVE_GEN:'2',        /* 図鑑データの世代。全員の記録をリセットしたいときは数字を1つ上げる */
@@ -147,7 +147,12 @@ const CFG={
  SPECIAL_UP:10,       /* 特殊仕掛けの対象魚の出やすさ(倍) */
  MAZUME_RARE_UP:3,    /* マヅメ中の★3以上の出やすさ(倍) */
  SABIKI_DEPTH:[16,24],/* サビキでかかった魚を巻き上げる距離(m) */
- SABIKI_REEL:.5       /* サビキの1回転で寄る距離の倍率(小さいほど長く巻ける) */
+ SABIKI_REEL:.5,      /* サビキの1回転で寄る距離の倍率(小さいほど長く巻ける) */
+ KOMASE_PER_SHAKU:20, /* 1回しゃくるごとに減るカゴのまき餌(100で満タン) */
+ SHAKU_MIN_GAP:900,   /* これより短い間隔でしゃくると、しゃくりすぎ(ミリ秒) */
+ CLOUD_FADE:10,       /* まき餌の煙幕が薄れる速さ */
+ BITE_PAUSE:[700,6000],/* しゃくったあと、この間(ミリ秒)が食わせの間 */
+ SABIKI_BITE:.9       /* 食わせの間のアタリの出やすさ */
 };
 /* ランキング用:GASのウェブアプリURL(空ならランキングは準備中) */
 const GAS_URL='https://script.google.com/macros/s/AKfycbyNZTXt6LnigbZPBjCJExhwn1OO0uIJ4st_cQ5kiI7q7AGM--CoQyiMmORT5KGoPwe6og/exec';
@@ -318,7 +323,7 @@ function panel(mode){
  $('tap').textContent='しゃくる(タップでもOK)';
  const z=$('zlab'),bb=$('barbox');
  if(mode==='fight'){$('blab').textContent='糸の張り';bb.style.background='';z.innerHTML=''}
- else if(mode==='yose'){$('blab').textContent='まき餌';bb.style.background='';z.innerHTML='';$('fmsg').textContent='小さく上下にしゃくって魚を寄せよう'}
+ else if(mode==='yose'){$('blab').textContent='魚の寄り';bb.style.background='';z.innerHTML='';$('fmsg').textContent='竿を小さく上にしゃくって、まき餌を出そう'}
  else if(mode==='retrieve'){
   $('blab').textContent='巻く速さ';
   if(RIG==='N'){bb.style.background='linear-gradient(90deg,rgba(255,255,255,.15) 3%,rgba(95,224,138,.45) 3% 53.3%,rgba(255,90,78,.3) 53.3%)';z.innerHTML='<b style="left:28%">ちょうどいい</b><b style="left:77%">速すぎ</b>'}
@@ -375,8 +380,9 @@ function land(now){
   msg(S.dist.toFixed(1)+'m 飛んだ！',1300);
   hint('ウキが沈んで画面が光ったら、手首を返して合わせる！小さくツンツンするのはまだ早い');
  }else if(RIG==='S'){
-  S.st='waiting';S.yose=0;S.left=PER.bonus?2.5+Math.random()*2:6+Math.random()*7;
-  msg('仕掛けを落とした',1200);panel('yose');hint('しゃくるほど魚が寄ってくる。竿先がブルブルしたら合わせる');
+  /* サビキ:カゴのまき餌をしゃくって出し、止めて待つ間(食わせの間)に食う */
+  S.st='waiting';S.yose=0;S.cloud=0;S.komase=100;S.lastShaku=0;S.over=0;
+  msg('仕掛けを落とした',1200);panel('yose');hint('');
  }else{
   S.st='retrieve';S.D=S.dist;S.rate=0;S.turns=0;S.stop=0;S.calm=now+1500;
   msg(S.dist.toFixed(1)+'m 飛んだ！',1300);panel('retrieve');
@@ -394,8 +400,12 @@ function nibPattern(from,to,maxN){
  return out;
 }
 function shakuri(){
- if(S.st!=='waiting')return;
- S.yose=Math.min(100,S.yose+22);S.tipKick=performance.now()+150;SND.plop();
+ if(S.st!=='waiting'||RIG!=='S')return;
+ const now=performance.now();
+ if(S.komase<=0){S.tipKick=now+120;return}
+ const gap=now-S.lastShaku;S.lastShaku=now;S.tipKick=now+180;
+ if(gap<CFG.SHAKU_MIN_GAP){S.yose=Math.max(0,S.yose-15);S.over=now+1200;SND.miss();return} /* しゃくりすぎると魚が散る */
+ S.cloud=Math.min(100,S.cloud+40);S.komase=Math.max(0,S.komase-CFG.KOMASE_PER_SHAKU);SND.plop();
 }
 function pickFish(lp){
  const sp=curSP(),TR=trail();
@@ -684,10 +694,24 @@ function update(dt,now){
  else if(S.st==='waiting'){
   for(let i=S.nibs.length-1;i>=0;i--)if(now>=S.nibs[i].t){const k=S.nibs[i].k;S.nibs.splice(i,1);S.dip=now+120+k*160;S.dipK=k;S.tipKick=now+100+k*150;RIG==='N'?SND.koko(k):SND.nibble(k)}
   if(RIG==='S'){
-   S.yose=Math.max(0,S.yose-dt*9);S.left-=dt*(.4+S.yose/40);
+   /* まき餌の煙幕は少しずつ薄れ、その間に魚が寄ってくる */
+   S.cloud=Math.max(0,S.cloud-dt*CFG.CLOUD_FADE);
+   S.yose=S.cloud>10?Math.min(100,S.yose+dt*S.cloud*.22):Math.max(0,S.yose-dt*5);
    setBar(S.yose,'#ffd34d');
-   if(Math.random()<dt*.5*(S.yose/100))S.tipKick=now+90;
-   if(S.left<=0)bite(now);
+   const since=now-S.lastShaku,pause=S.lastShaku&&since>CFG.BITE_PAUSE[0]&&since<CFG.BITE_PAUSE[1];
+   if(S.yose>20&&Math.random()<dt*.6*(S.yose/100))S.tipKick=now+70; /* 寄った魚が仕掛けをつつく */
+   $('zlab').innerHTML='<b style="left:50%">まき餌 '+'●'.repeat(Math.ceil(S.komase/CFG.KOMASE_PER_SHAKU))+'○'.repeat(Math.round((100-S.komase)/CFG.KOMASE_PER_SHAKU))+'</b>';
+   let m,col='#fff';
+   if(now<S.over){m='しゃくりすぎ！魚が散った';col='#ff8a80'}
+   else if(S.komase<=0&&S.cloud<5){m='まき餌がなくなった。振って投げ直そう';col='#ffd34d'}
+   else if(!S.lastShaku||since>CFG.BITE_PAUSE[1])m='竿を小さく上にしゃくって、まき餌を出そう';
+   else if(since<CFG.BITE_PAUSE[0])m='まき餌が広がった…';
+   else{m='止めて待つ…(食わせの間)';col='#5fe08a'}
+   $('fmsg').textContent=m;$('fmsg').style.color=col;
+   let haz=pause?(S.yose/100)*CFG.SABIKI_BITE*(PER.bonus?1.8:1):0;
+   if(Math.random()<dt*haz)bite(now);
+   else if(S.komase<=0&&S.cloud<5&&!S.emptyAt)S.emptyAt=now;
+   if(S.emptyAt&&now-S.emptyAt>2500){S.emptyAt=0;recover('まき餌がなくなった\n投げ直そう')}
   }else if(now>=S.biteAt)bite(now,S.lp);
  }
  else if(S.st==='retrieve'){
@@ -842,7 +866,11 @@ function draw(now){
    if(st==='waiting'&&S.dip&&now<S.dip)end.y+=P2.s*(.25+(S.dipK||.5)*.6);
    if(st==='bite'){end.y+=P2.s*1.1;if((now/90|0)%2){ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(P2.x,P2.y,P2.s*3,P2.s,0,0,7);ctx.stroke()}}
   }
-  if(RIG==='S'&&S.yose>5){ctx.fillStyle='rgba(255,180,140,'+S.yose/250+')';ctx.beginPath();ctx.ellipse(P2.x,P2.y+P2.s,P2.s*4,P2.s*1.4,0,0,7);ctx.fill()}
+  if(RIG==='S'){
+   if(S.cloud>2){for(let i=0;i<14;i++){const a=i*2.4+now/1600,r=P2.s*(1.5+((i*37)%10)/10*3.5)*(.6+S.cloud/160);ctx.fillStyle='rgba(255,190,150,'+(S.cloud/100*.35)+')';ctx.beginPath();ctx.arc(P2.x+Math.cos(a)*r,P2.y+P2.s+Math.sin(a)*r*.35,P2.s*.5,0,7);ctx.fill()}}
+   const nf=Math.floor((S.yose||0)/12);ctx.fillStyle='rgba(5,30,50,.45)';
+   for(let i=0;i<nf;i++){const a=now/(900+i*130)+i*1.7,r=P2.s*(2.5+i%3);ctx.beginPath();ctx.ellipse(P2.x+Math.cos(a)*r,P2.y+P2.s*1.6+Math.sin(a)*r*.25,P2.s*.9,P2.s*.3,0,0,7);ctx.fill()}
+  }
   if(RIG==='L'){end.y+=P2.s*.3;}
  }else if(st==='fight'){
   const P2=posOf(Math.max(0,S.D));
