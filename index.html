@@ -126,7 +126,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.14-22';
+const VERSION='2026.12.14-23';
 /* ランキング用:GASのウェブアプリURL(空ならランキングは準備中) */
 const GAS_URL='https://script.google.com/macros/s/AKfycbyNZTXt6LnigbZPBjCJExhwn1OO0uIJ4st_cQ5kiI7q7AGM--CoQyiMmORT5KGoPwe6og/exec';
 const $=id=>document.getElementById(id);
@@ -583,7 +583,9 @@ function renderRank(){
  else{
   FISH.forEach((f,k)=>{const l=RK.filter(p=>p.best&&p.best[f.n]).map(p=>({name:p.name,v:+p.best[f.n]})).sort((a,b)=>b.v-a.v).slice(0,3);
    if(!l.length)return;
-   h+='<div class="fh">No.'+(k+1)+' '+f.n+'</div>'+l.map((x,i)=>line(i,x.name,x.v+'cm')).join('')});
+   /* 自分がまだ釣っていない魚は名前を伏せる(ネタバレ防止) */
+   const head=ZK[f.n]?f.n:'？？？ <span class="stars" style="font-size:12px">'+stars(f)+'</span> <span class="sub">誰かが釣った！</span>';
+   h+='<div class="fh">No.'+(k+1)+' '+head+'</div>'+l.map((x,i)=>line(i,x.name,x.v+'cm')).join('')});
   if(!h)h='<p>まだ記録がありません</p>';
  }
  $('rkList').innerHTML=h;
