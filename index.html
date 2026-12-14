@@ -104,7 +104,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.14-11';
+const VERSION='2026.12.14-12';
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
 const FLICK=500,SHAKU=170;
@@ -353,7 +353,7 @@ function hook(){
  const cnt=school?1+(Math.random()<.45?1:0)+(Math.random()<.2?1:0):1;
  const D=RIG==='L'||RIG==='N'?S.D:S.dist;
  const tr=trail();const nushi=Math.random()<(tr&&tr.fish===S.fish.n?.5:.003);
- Object.assign(S,{st:'fight',D,D0:D,cnt:nushi?1:cnt,nushi,T:30,run:false,next:now+1200+Math.random()*1500,slack:0,rate:0,turns:0});
+ Object.assign(S,{st:'fight',D,D0:D,cnt:nushi?1:cnt,nushi,ft0:now,maxR:0,spurt:false,T:30,run:false,next:now+1200+Math.random()*1500,slack:0,rate:0,turns:0});
  if(nushi){
   SND.gon();setTimeout(SND.gon,300);vib([400,100,400]);
   $('flash').style.background='#000';flash(.75,700);setTimeout(()=>$('flash').style.background='#fff',1000);
@@ -374,6 +374,8 @@ function lost(t,snd){
 function recover(t){S.st='miss';panel('hint');msg(t);hint('');setTimeout(()=>{if(S.st==='miss')ready()},1400)}
 function caught(){
  const f=S.fish,n=S.cnt||1;S.st='result';panel('hint');msg('');
+ const ftime=((performance.now()-(S.ft0||performance.now()))/1000).toFixed(1),fmax=(S.maxR||0).toFixed(1);
+ noise(.5,.5,1800);tone(180,.3,'sine',.25,90);SHAKE=performance.now()+350;vib(120);
  const before=found();
  let size=0,big=false;const nushi=!!S.nushi;
  if(nushi)size=+(f.max*(1.5+Math.random()*.5)).toFixed(1);
@@ -394,6 +396,7 @@ function caught(){
   msg(f.n+(n>1?' ×'+n+' 鈴なり！':'')+'\n'+size+'cm'+(best?' 自己ベスト！':''),1500);
   setTimeout(()=>{if(S.st==='toast')ready()},1500);return;
  }
+ setTimeout(()=>{
  SND.fan();flash(.5,200);
  if(big||nushi){setTimeout(()=>{SND.fan();flash(.7,250)},600);vib([100,60,100,60,300])}
  if(nushi)setTimeout(()=>{SND.fan();flash(.8,300)},1200);
@@ -409,11 +412,13 @@ function caught(){
   (f.t===5?'<span class="tag" style="background:#e0483d;color:#fff">超レア！</span>':'')+
   (first?'<span class="tag">はじめて釣った！</span>':best?'<span class="tag">自己ベスト更新！</span>':'')+
   '<p style="font-size:14px">'+f.d+'</p>'+
+  '<p style="font-weight:800;margin:8px 0">ファイト時間 '+ftime+'秒 / 最高 '+fmax+'回転/秒</p>'+
   (!first&&!best?'<p class="note">自己ベスト '+rec.best+'cm</p>':'')+
   unlocked.map(s=>'<p style="background:#fff1c2;border-radius:12px;padding:8px;font-weight:800">新しい仕掛け「'+s.n+'」を手に入れた！<br><span class="note">'+(s.spot?SPOTS[s.spot].n+'・':'')+RIGS[s.rig].n+'で使える。何かが釣れやすくなるらしい…</span></p>').join('')+
   '<button class="btn" id="again">もう一回釣る</button>';
  $('result').classList.remove('hide');
  $('again').onclick=()=>{$('result').classList.add('hide');ready()};
+ },450);
 }
 const stars=f=>'★'.repeat(f.t);
 
@@ -526,7 +531,7 @@ function update(dt,now){
   setBar(S.rate/(RIG==='L'?4:3)*100,'#fff');
   let haz=0,lp='',m='';
   if(RIG==='N'){
-   if(S.rate>1.6){m='速すぎ！魚が追いつけない';haz=0}
+   if(S.rate>1.6){m='回収中！一気に巻き取る';haz=0;S.D-=S.rate*1.1*dt;S.fast=1}
    else if(S.rate>.1){m='いい感じ。そのままゆっくり…';haz=.16}
    else{m='止まってる。ゆっくり巻いて底を引こう';haz=.04}
   }else{
@@ -543,12 +548,14 @@ function update(dt,now){
    if(RIG==='L')bite(now,lp);
    else{S.st='waiting';S.grace=now;S.nibs=[];const k=1+(Math.random()*3|0);for(let i=0;i<k;i++)S.nibs.push(now+200+i*380);S.biteAt=now+200+k*380+250}
   }
-  else if(S.D<=1){recover(RIG==='L'?'回収…\nもう一度投げよう':'回収…\nエサが残ってる。投げ直そう')}
+  else if(S.D<=1){recover(RIG==='L'?'回収…\nもう一度投げよう':S.fast?'回収完了！\n投げ直そう':'回収…\nエサが残ってる。投げ直そう')}
  }
  else if(S.st==='bite'&&now>S.biteEnd)miss('逃げられた…\n合わせが遅かった');
  else if(S.st==='fight'){
   const f=S.fish,str=Math.max(S.nushi?1.6:0,f.s*(1+.3*(S.cnt-1))*(S.nushi?1.7:1)),s2=Math.min(str,4.5);
-  S.rate=S.rate*.85+(S.turns/dt)*.15;S.turns=0;
+  S.rate=S.rate*.85+(S.turns/dt)*.15;S.turns=0;S.maxR=Math.max(S.maxR,S.rate);
+  /* ラストスパート:残り5mで魚が見え、もう暴れない */
+  if(!S.spurt&&S.D<=5&&!S.run){S.spurt=true;S.next=now+9e9;msg('ラストスパート！',900);tone(660,.1,'triangle',.2);tone(990,.15,'triangle',.2,null,.1);vib(80)}
   if(now>S.next){
    if(str<.9){S.run=false;S.next=now+9e9}
    else{S.run=!S.run;
@@ -558,7 +565,8 @@ function update(dt,now){
   /* 暴れたら、矢印の方向にスマホを傾けて耐える */
   const hold=S.run&&tiltDir()===S.dir,grace=S.run&&now-S.runAt<550;
   let target;
-  if(!S.run)target=10+S.rate*12;
+  if(S.spurt)target=10+S.rate*7;
+  else if(!S.run)target=10+S.rate*12;
   else if(hold||grace)target=30+s2*5+S.rate*(3+s2);
   else target=65+str*8+S.rate*(10+str*4);
   S.T+=(target-S.T)*Math.min(1,dt*(S.run?2:2.5));
@@ -572,8 +580,8 @@ function update(dt,now){
   setBar(T,T>85?'#ff5a4e':T>60?'#ffd34d':'#5fe08a');
   $('dist').innerHTML=Math.max(0,S.D).toFixed(1)+'<small>m</small>';
   const arrow=S.dir<0?'魚が右へ！ ← 左に傾けろ':'魚が左へ！ 右に傾けろ →';
-  $('fmsg').textContent=(S.nushi?'【ヌシ】':'')+(S.run?(hold?'耐えてる！そのまま巻け！':arrow):S.slack>1?'糸がゆるんでる！巻いて！':T>85?'切れそう！ゆっくり！':S.rate>3?'高速巻き！その調子！':'ぐるぐる巻け！');
-  $('fmsg').style.color=S.run?(hold?'#5fe08a':'#ff8a80'):T>85?'#ff8a80':'#fff';
+  $('fmsg').textContent=(S.nushi?'【ヌシ】':'')+(S.spurt?'ラストスパート！全力で巻け！！':S.run?(hold?'耐えてる！そのまま巻け！':arrow):S.slack>1?'糸がゆるんでる！巻いて！':T>85?'切れそう！ゆっくり！':S.rate>3?'高速巻き！その調子！':'ぐるぐる巻け！');
+  $('fmsg').style.color=S.spurt?'#ffd34d':S.run?(hold?'#5fe08a':'#ff8a80'):T>85?'#ff8a80':'#fff';
   if(S.T>=100)lost('ブチッ！\n糸が切れた…',SND.snap);
   else if(S.slack>2.5)lost('糸がゆるんで\n外れた…');
   else if(S.D<=0)caught();
@@ -617,8 +625,10 @@ function drawSpot(now){
  }
 }
 
+let SHAKE=0;
 function draw(now){
  const hy=HY();
+ ctx.save();if(now<SHAKE)ctx.translate((Math.random()-.5)*14,(Math.random()-.5)*14);
  const P=PAL[PER.k]||PAL.hiru;
  let g=ctx.createLinearGradient(0,0,0,hy);g.addColorStop(0,P.s1);g.addColorStop(1,P.s2);
  ctx.fillStyle=g;ctx.fillRect(0,0,W,hy);
@@ -657,6 +667,10 @@ function draw(now){
   const fl=P2.s*3*(.6+S.fish.s*.15);
   if(S.run&&Math.abs(S.ox)>P2.s){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;for(let i=0;i<3;i++){const yy=fy+P2.s*(.6+i*.6),bx=fx+S.dir*fl*(1+i*.3);ctx.beginPath();ctx.moveTo(bx,yy);ctx.lineTo(bx+S.dir*P2.s*(4+i*2),yy);ctx.stroke()}}
   ctx.fillStyle=S.run?'rgba(5,20,40,.6)':'rgba(5,30,50,.35)';ctx.beginPath();ctx.ellipse(fx,fy+P2.s*1.4,fl,P2.s*.8,0,0,7);ctx.fill();
+  if(S.spurt){ctx.save();ctx.translate(fx,fy+P2.s*.6);ctx.rotate(Math.sin(now/120)*.15);ctx.fillStyle=S.fish.c;
+   ctx.beginPath();ctx.ellipse(0,0,fl,P2.s*1.1,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(fl*.9,0);ctx.lineTo(fl*1.5,-P2.s*1.1);ctx.lineTo(fl*1.5,P2.s*1.1);ctx.fill();
+   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-fl*.6,-P2.s*.2,P2.s*.3,0,7);ctx.fill();ctx.restore();
+   ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(fx,fy+P2.s*.6,fl*1.4,P2.s*.6,0,0,7);ctx.stroke()}
   if(S.run){ctx.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<6;i++){const a=now/80+i;ctx.beginPath();ctx.arc(fx+Math.cos(a)*P2.s*2.2,fy-Math.abs(Math.sin(a*1.3))*P2.s*2,P2.s*.35,0,7);ctx.fill()}}
   if(S.run){const hold=tiltDir()===S.dir;const ax=W/2+S.dir*W*.18,ay=H*.5;
    ctx.save();ctx.translate(ax,ay);ctx.scale(S.dir,1);ctx.globalAlpha=.9;ctx.fillStyle=hold?'#5fe08a':'#ff5a4e';
@@ -677,6 +691,7 @@ function draw(now){
  ctx.strokeStyle='#3a2414';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(W*1.02,H+6);ctx.quadraticCurveTo(W*.85,H*.72+bend,T.x,T.y);ctx.stroke();
  ctx.strokeStyle='#e8c36a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(W*.9,H*.95);ctx.lineTo(W*.95,H*.98);ctx.stroke();
  if(RIG!=='U'){ctx.fillStyle='#ff5a4e';ctx.beginPath();ctx.arc(T.x,T.y,3,0,7);ctx.fill()}
+ ctx.restore();
 }
 
 let last=performance.now();
