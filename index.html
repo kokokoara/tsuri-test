@@ -95,6 +95,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
     </ol>
     <p class="note">ストラップを付けるか、しっかり握って遊んでください</p>
     <button class="btn" id="start">釣りを始める</button>
+    <p class="note" id="ver"></p>
   </div>
 </div>
 <div class="ov hide" id="pickOv"><div class="card"><h2 id="pickHead">釣り場をえらぶ</h2><div id="pickList"></div></div></div>
@@ -103,6 +104,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
+const VERSION='2026.12.14-4';
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
 const FLICK=500,SHAKU=170;
@@ -254,7 +256,7 @@ function panel(mode){
  else if(mode==='retrieve'){
   $('blab').textContent='巻く速さ';
   if(RIG==='N'){bb.style.background='linear-gradient(90deg,rgba(255,255,255,.15) 3%,rgba(95,224,138,.45) 3% 30%,rgba(255,255,255,.15) 30%)';z.innerHTML='<b style="left:16%">ゆっくり(ここ)</b><b style="left:70%">速すぎ</b>'}
-  else{bb.style.background='linear-gradient(90deg,rgba(255,90,78,.3) 10%,rgba(95,224,138,.45) 10% 30%,rgba(255,255,255,.15) 30% 46.7%,rgba(255,211,77,.5) 46.7% 86.7%,rgba(255,255,255,.15) 86.7%)';z.innerHTML='<b style="left:5%">沈む</b><b style="left:20%">ゆっくり</b><b style="left:66%">速巻き</b>'}
+  else{bb.style.background='linear-gradient(90deg,rgba(255,90,78,.35) 3.75%,rgba(95,224,138,.45) 3.75% 27.5%,rgba(255,211,77,.5) 27.5% 80%,rgba(255,90,78,.35) 80%)';z.innerHTML='<b style="left:4%">沈</b><b style="left:16%">ゆっくり</b><b style="left:54%">速巻き</b><b style="left:90%">速すぎ</b>'}
  }
 }
 
@@ -318,7 +320,7 @@ function pickFish(lp){
   if(f.tm==='n'&&PER.k==='hiru')w*=.03;
   if(f.tm==='d'&&PER.k==='yoru')w*=.03;
   if(PER.bonus&&f.t>=3)w*=3;
-  if(RIG==='L'&&lp&&f.lp&&f.lp!==lp)w*=lp==='m'?.5:.15;
+  if(RIG==='L'&&lp&&f.lp&&f.lp!==lp)w*=.3;
   if(sp&&f.n===sp.fish)w*=10;
   return w});
  let r=Math.random()*ws.reduce((a,b)=>a+b,0);
@@ -476,23 +478,22 @@ function update(dt,now){
   }else if(now>=S.biteAt)bite(now,S.lp);
  }
  else if(S.st==='retrieve'){
-  S.rate=S.rate*.85+(S.turns/dt)*.15;S.turns=0;
+  S.rate=S.rate*.93+(S.turns/dt)*.07;S.turns=0;
   S.D-=S.rate*1.1*dt;
   $('dist').innerHTML=Math.max(0,S.D).toFixed(1)+'<small>m</small>';
-  setBar(S.rate/3*100,'#fff');
+  setBar(S.rate/(RIG==='L'?4:3)*100,'#fff');
   let haz=0,lp='',m='';
   if(RIG==='N'){
    if(S.rate>.9){m='速すぎ！魚が追いつけない';haz=0}
    else if(S.rate>.1){m='いい感じ。そのままゆっくり…';haz=.16}
    else{m='止まってる。ゆっくり巻いて底を引こう';haz=.04}
   }else{
-   if(S.rate<.3){S.stop+=dt;m=S.stop>1?'沈んでる！巻いて！':'巻き続けて誘おう'}
-   else{S.stop=Math.max(0,S.stop-dt*2);
-    if(S.rate<=.9){lp='w';haz=.13;m='ゆっくり巻き。根魚やシーバスが好む'}
-    else if(S.rate<1.4){lp='m';haz=.05;m='中くらい。どっちつかず…'}
-    else if(S.rate<=2.6){lp='f';haz=.13;m='速巻き！青物が追ってくる'}
-    else{m='速すぎ！';haz=0}}
-   if(S.stop>2.2){miss('根掛かり！\nルアーをなくした…');return}
+   if(S.rate<.15){S.stop+=dt;m=S.stop>1.5?'沈んでる！巻いて！':'巻き続けて誘おう'}
+   else{S.stop=Math.max(0,S.stop-dt*3);
+    if(S.rate<=1.1){lp='w';haz=.13;m='ゆっくり巻き。根魚やシーバスが好む'}
+    else if(S.rate<=3.2){lp='f';haz=.13;m='速巻き！青物が追ってくる'}
+    else{m='速すぎ！魚が追いつけない';haz=0}}
+   if(S.stop>3.5){miss('根掛かり！\nルアーをなくした…');return}
   }
   $('fmsg').textContent=m;$('fmsg').style.color=m.includes('！')&&haz===0?'#ff8a80':'#fff';
   if(PER.bonus)haz*=2.2;
@@ -628,6 +629,22 @@ $('start').onclick=async()=>{
  $('title').classList.add('hide');S.st='pick';openSpots();
 };
 showHud();calcPeriod();setInterval(calcPeriod,20000);
+
+/* ---------- 新しい版の自動チェック ---------- */
+$('ver').textContent='バージョン '+VERSION;
+async function checkUpdate(){
+ if(S.st==='fight'||S.st==='bite')return;
+ try{
+  const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});
+  const m=(await r.text()).match(/const VERSION='([^']+)'/);
+  if(m&&m[1]!==VERSION){
+   msg('新しいバージョンに\n更新します…');
+   setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(m[1])),800);
+  }
+ }catch(e){}
+}
+checkUpdate();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 }
 </script>
 </body>
