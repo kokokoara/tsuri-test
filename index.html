@@ -90,7 +90,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
       <li><b>釣り場と仕掛け</b>を選ぶ(サビキ・ちょい投げ・ウキ・ルアー)</li>
       <li><b>キャスト</b>:スマホを振って投げる</li>
       <li><b>アタリ</b>が来たら、手首をクイッと返して合わせる</li>
-      <li><b>巻き上げ</b>:赤いノブを時計回りにぐるぐる。暴れたら手を止めて耐える</li>
+      <li><b>巻き上げ</b>:赤いノブを時計回りにぐるぐる。魚が暴れたら、矢印の方向へスマホを傾けて耐える(画面の左右を押してもOK)</li>
       <li>朝夕の<b>マヅメ</b>は入れ食いのボーナスタイム</li>
     </ol>
     <p class="note">ストラップを付けるか、しっかり握って遊んでください</p>
@@ -104,7 +104,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.14-8';
+const VERSION='2026.12.14-9';
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
 const FLICK=500,SHAKU=170;
@@ -260,6 +260,13 @@ function panel(mode){
   else{bb.style.background='linear-gradient(90deg,rgba(255,90,78,.35) 3.75%,rgba(95,224,138,.45) 3.75% 27.5%,rgba(255,211,77,.5) 27.5% 80%,rgba(255,90,78,.35) 80%)';z.innerHTML='<b style="left:4%">沈</b><b style="left:16%">ゆっくり</b><b style="left:54%">速巻き</b><b style="left:90%">速すぎ</b>'}
  }
 }
+
+/* ---------- tilt(左右の傾き) ---------- */
+let GAMMA=0,tapTilt=0;
+addEventListener('deviceorientation',e=>{if(e.gamma!=null)GAMMA=e.gamma});
+function tiltDir(){if(tapTilt)return tapTilt;return GAMMA>14?1:GAMMA<-14?-1:0}
+cv.addEventListener('pointerdown',e=>{if(S.st==='fight'){tapTilt=e.clientX<innerWidth/2?-1:1}});
+addEventListener('pointerup',()=>{tapTilt=0});addEventListener('pointercancel',()=>{tapTilt=0});
 
 /* ---------- motion ---------- */
 let lastFlick=0,lastShaku=0;
@@ -540,23 +547,33 @@ function update(dt,now){
  }
  else if(S.st==='bite'&&now>S.biteEnd)miss('逃げられた…\n合わせが遅かった');
  else if(S.st==='fight'){
-  const f=S.fish,str=Math.max(S.nushi?1.6:0,f.s*(1+.3*(S.cnt-1))*(S.nushi?1.7:1));
+  const f=S.fish,str=Math.max(S.nushi?1.6:0,f.s*(1+.3*(S.cnt-1))*(S.nushi?1.7:1)),s2=Math.min(str,4.5);
   S.rate=S.rate*.85+(S.turns/dt)*.15;S.turns=0;
   if(now>S.next){
    if(str<.9){S.run=false;S.next=now+9e9}
-   else{S.run=!S.run;S.next=now+(S.run?700+Math.random()*1500*(.6+str*.15):1500+Math.random()*2500);if(S.run){SND.run();vib(300);flash(.25,100)}}
+   else{S.run=!S.run;
+    if(S.run){S.dir=Math.random()<.5?-1:1;S.runAt=now;SND.run();vib(250)}
+    S.next=now+(S.run?900+Math.random()*1100:1500+Math.random()*2000)}
   }
-  const target=(S.run?45+str*6:10)+S.rate*(S.run?22*str:12);
-  S.T+=(target-S.T)*Math.min(1,dt*2.5);
-  const per=1.6/(.7+str*.1);
-  if(S.run)S.D+=dt*str*.8-S.rate*per*.25*dt;else S.D-=S.rate*per*dt;
+  /* 暴れたら、矢印の方向にスマホを傾けて耐える */
+  const hold=S.run&&tiltDir()===S.dir,grace=S.run&&now-S.runAt<550;
+  let target;
+  if(!S.run)target=10+S.rate*16;
+  else if(hold||grace)target=30+s2*5+S.rate*(5+s2*1.5);
+  else target=65+str*8+S.rate*(10+str*4);
+  S.T+=(target-S.T)*Math.min(1,dt*(S.run?2:2.5));
+  const per=2.2/(.7+str*.1);
+  if(!S.run)S.D-=S.rate*per*dt;
+  else if(hold)S.D+=dt*str*.4-S.rate*per*.5*dt;
+  else S.D+=dt*str*1.2;
   S.D=Math.min(S.D,S.D0+15);
   if(!S.run&&S.rate<.15)S.slack+=dt;else if(!S.run)S.slack=Math.max(0,S.slack-dt*2);
   const T=Math.min(100,S.T);
   setBar(T,T>85?'#ff5a4e':T>60?'#ffd34d':'#5fe08a');
   $('dist').innerHTML=Math.max(0,S.D).toFixed(1)+'<small>m</small>';
-  $('fmsg').textContent=(S.nushi?'【ヌシ】':'')+(S.run?'暴れてる！巻くのを止めて耐えろ！':S.slack>1?'糸がゆるんでる！巻いて！':T>85?'切れそう！ゆっくり！':'ぐるぐる巻け！');
-  $('fmsg').style.color=S.run||T>85?'#ff8a80':'#fff';
+  const arrow=S.dir<0?'← 左に傾けろ！':'右に傾けろ！ →';
+  $('fmsg').textContent=(S.nushi?'【ヌシ】':'')+(S.run?(hold?'耐えてる！そのまま巻け！':arrow):S.slack>1?'糸がゆるんでる！巻いて！':T>85?'切れそう！ゆっくり！':'ぐるぐる巻け！');
+  $('fmsg').style.color=S.run?(hold?'#5fe08a':'#ff8a80'):T>85?'#ff8a80':'#fff';
   if(S.T>=100)lost('ブチッ！\n糸が切れた…',SND.snap);
   else if(S.slack>2.5)lost('糸がゆるんで\n外れた…');
   else if(S.D<=0)caught();
@@ -632,9 +649,11 @@ function draw(now){
   if(RIG==='S'&&S.yose>5){ctx.fillStyle='rgba(255,180,140,'+S.yose/250+')';ctx.beginPath();ctx.ellipse(P2.x,P2.y+P2.s,P2.s*4,P2.s*1.4,0,0,7);ctx.fill()}
   if(RIG==='L'){end.y+=P2.s*.3;}
  }else if(st==='fight'){
-  const P2=posOf(Math.max(0,S.D));const sh=S.run?Math.sin(now/40)*P2.s*.6:0;
+  const P2=posOf(Math.max(0,S.D));const sh=S.run?Math.sin(now/40)*P2.s*.6+S.dir*P2.s*3:0;
   end={x:P2.x+sh,y:P2.y,s:P2.s};tight=S.T>85;
   ctx.fillStyle='rgba(5,30,50,.35)';ctx.beginPath();ctx.ellipse(P2.x+sh,P2.y+P2.s*1.4,P2.s*3*(.6+S.fish.s*.15),P2.s*.8,0,0,7);ctx.fill();
+  if(S.run){const hold=tiltDir()===S.dir;ctx.save();ctx.translate(W/2,H*.5);ctx.scale(S.dir,1);ctx.globalAlpha=.85;ctx.fillStyle=hold?'#5fe08a':'#ff5a4e';
+   ctx.beginPath();ctx.moveTo(70,0);ctx.lineTo(20,-38);ctx.lineTo(20,-16);ctx.lineTo(-60,-16);ctx.lineTo(-60,16);ctx.lineTo(20,16);ctx.lineTo(20,38);ctx.closePath();ctx.fill();ctx.restore()}
   if(S.run){ctx.fillStyle='rgba(255,255,255,.8)';for(let i=0;i<6;i++){const a=now/80+i;ctx.beginPath();ctx.arc(P2.x+Math.cos(a)*P2.s*2.2,P2.y-Math.abs(Math.sin(a*1.3))*P2.s*2,P2.s*.35,0,7);ctx.fill()}}
  }
  ctx.strokeStyle=tight?'#ff5a4e':'rgba(255,255,255,.85)';ctx.lineWidth=tight?2:1.2;ctx.beginPath();ctx.moveTo(T.x,T.y);
@@ -660,6 +679,7 @@ requestAnimationFrame(loop);
 $('start').onclick=async()=>{
  initAudio();
  try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){await DeviceMotionEvent.requestPermission()}}catch(e){}
+ try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){await DeviceOrientationEvent.requestPermission()}}catch(e){}
  addEventListener('devicemotion',onMotion);
  $('title').classList.add('hide');S.st='pick';openSpots();
 };
