@@ -121,7 +121,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.14-17';
+const VERSION='2026.12.14-18';
 /* ランキング用:GASのウェブアプリURL(空ならランキングは準備中) */
 const GAS_URL='https://script.google.com/macros/s/AKfycbyNZTXt6LnigbZPBjCJExhwn1OO0uIJ4st_cQ5kiI7q7AGM--CoQyiMmORT5KGoPwe6og/exec';
 const $=id=>document.getElementById(id);
@@ -244,8 +244,8 @@ const SND={
  whoosh:()=>noise(.35,.3,2600),
  splash:()=>noise(.45,.4,900),
  plop:()=>noise(.2,.25,700),
- nibble:()=>tone(1300,.05,'square',.07),
- koko:()=>{tone(900,.04,'square',.1);tone(900,.04,'square',.1,null,.12)},
+ nibble:k=>tone(1100+(k||.5)*400,.05,'square',.04+(k||.5)*.07),
+ koko:k=>{k=k||.5;tone(800+k*250,.04,'square',.05+k*.08);if(Math.random()<.5)tone(800+k*250,.04,'square',.05+k*.08,null,.1)},
  bite:()=>{for(let i=0;i<3;i++)tone(1500,.08,'square',.2,null,i*.11)},
  gon:()=>{tone(120,.25,'sawtooth',.3,60);noise(.15,.3,600)},
  hook:()=>tone(300,.25,'sawtooth',.18,900),
@@ -324,7 +324,7 @@ function land(now){
  const tr=trail();if(tr){tr.left--;ls('furifuri_trail',JSON.stringify(tr));setTimeout(()=>msg(tr.fish+'のヌシの気配…\n(あと'+tr.left+'投)',1600),1400)}
  if(RIG==='U'){
   S.st='waiting';S.biteAt=PER.bonus?now+1400+Math.random()*1800:now+2500+Math.random()*5500;
-  const n=Math.random()*(PER.bonus?2:4)|0;for(let i=0;i<n;i++)S.nibs.push(S.grace+Math.random()*Math.max(0,S.biteAt-S.grace-500));
+  S.nibs=nibPattern(S.grace,S.biteAt,PER.bonus?2:5);
   msg(S.dist.toFixed(1)+'m 飛んだ！',1300);
   hint('ウキが沈んで画面が光ったら、手首を返して合わせる！小さくツンツンするのはまだ早い');
  }else if(RIG==='S'){
@@ -334,6 +334,17 @@ function land(now){
   S.st='retrieve';S.D=S.dist;S.rate=0;S.turns=0;S.stop=0;S.calm=now+1500;
   msg(S.dist.toFixed(1)+'m 飛んだ！',1300);panel('retrieve');
  }
+}
+/* 前アタリ(コツン)を、回数・間隔・強さをばらばらに作る */
+function nibPattern(from,to,maxN){
+ const out=[];const n=Math.floor(Math.random()*(maxN+1));
+ let t=from+300+Math.random()*Math.max(0,to-from-600);
+ for(let i=0;i<n&&t<to-250;i++){
+  out.push({t,k:.35+Math.random()*.65});
+  t+=Math.random()<.4?150+Math.random()*200:500+Math.random()*1500; /* 連続コツコツ or 間をあける */
+ }
+ if(Math.random()<.5&&to-from>900)out.push({t:to-(250+Math.random()*700),k:.5+Math.random()*.5}); /* 本アタリ直前の前触れ */
+ return out;
 }
 function shakuri(){
  if(S.st!=='waiting')return;
@@ -606,7 +617,7 @@ function setBar(p,col){const b=$('tbar');b.style.width=Math.max(0,Math.min(100,p
 function update(dt,now){
  if(S.st==='casting'&&now-S.t0>900)land(now);
  else if(S.st==='waiting'){
-  for(let i=S.nibs.length-1;i>=0;i--)if(now>=S.nibs[i]){S.nibs.splice(i,1);S.dip=now+220;S.tipKick=now+180;RIG==='N'?SND.koko():SND.nibble()}
+  for(let i=S.nibs.length-1;i>=0;i--)if(now>=S.nibs[i].t){const k=S.nibs[i].k;S.nibs.splice(i,1);S.dip=now+120+k*160;S.dipK=k;S.tipKick=now+100+k*150;RIG==='N'?SND.koko(k):SND.nibble(k)}
   if(RIG==='S'){
    S.yose=Math.max(0,S.yose-dt*9);S.left-=dt*(.4+S.yose/40);
    setBar(S.yose,'#ffd34d');
@@ -636,7 +647,7 @@ function update(dt,now){
   if(PER.bonus)haz*=2.2;
   if(now>S.calm&&Math.random()<dt*haz){
    if(RIG==='L')bite(now,lp);
-   else{S.st='waiting';S.grace=now;S.nibs=[];const k=1+(Math.random()*3|0);for(let i=0;i<k;i++)S.nibs.push(now+200+i*380);S.biteAt=now+200+k*380+250}
+   else{S.st='waiting';S.grace=now;S.biteAt=now+700+Math.random()*2600;S.nibs=nibPattern(now-300,S.biteAt,5);if(!S.nibs.length)S.nibs.push({t:now+200,k:.8})}
   }
   else if(S.D<=1){recover(RIG==='L'?'回収…\nもう一度投げよう':S.fast?'回収完了！\n投げ直そう':'回収…\nエサが残ってる。投げ直そう')}
  }
@@ -743,7 +754,7 @@ function draw(now){
   const d=RIG==='N'||RIG==='L'?S.D:S.dist;const P2=posOf(d);end={x:P2.x,y:P2.y,s:P2.s};
   if(RIG==='U'){
    end.y+=Math.sin(now/420)*1.5;
-   if(st==='waiting'&&S.dip&&now<S.dip)end.y+=P2.s*.6;
+   if(st==='waiting'&&S.dip&&now<S.dip)end.y+=P2.s*(.25+(S.dipK||.5)*.6);
    if(st==='bite'){end.y+=P2.s*1.1;if((now/90|0)%2){ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(P2.x,P2.y,P2.s*3,P2.s,0,0,7);ctx.stroke()}}
   }
   if(RIG==='S'&&S.yose>5){ctx.fillStyle='rgba(255,180,140,'+S.yose/250+')';ctx.beginPath();ctx.ellipse(P2.x,P2.y+P2.s,P2.s*4,P2.s*1.4,0,0,7);ctx.fill()}
