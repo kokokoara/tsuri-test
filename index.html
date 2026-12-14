@@ -126,7 +126,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.14-19';
+const VERSION='2026.12.14-20';
 /* ランキング用:GASのウェブアプリURL(空ならランキングは準備中) */
 const GAS_URL='https://script.google.com/macros/s/AKfycbyNZTXt6LnigbZPBjCJExhwn1OO0uIJ4st_cQ5kiI7q7AGM--CoQyiMmORT5KGoPwe6og/exec';
 const $=id=>document.getElementById(id);
@@ -460,7 +460,7 @@ const stars=f=>'★'.repeat(f.t);
 const eyeS=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#fff"/><circle cx="'+(x-1)+'" cy="'+y+'" r="'+r*.55+'" fill="#111"/>';
 function spots(f,cx,cy,rx,ry,n){let s='';for(let i=0;i<n;i++){const a=i*2.39996,k=Math.sqrt((i+.5)/n);s+='<circle cx="'+(cx+Math.cos(a)*rx*k*.85).toFixed(1)+'" cy="'+(cy+Math.sin(a)*ry*k*.8).toFixed(1)+'" r="'+(2.2+(i%3))+'" fill="'+f.sp+'" opacity=".75"/>'}return s}
 /* 魚の画像(img/01.jpg〜50.jpg)。読み込めないときはプログラムで描いた絵に切り替える */
-const imgSrc=f=>'img/'+String(FISH.indexOf(f)+1).padStart(2,'0')+'.jpg';
+const imgSrc=f=>'img/'+String(FISH.indexOf(f)+1).padStart(2,'0')+'.jpg?v='+encodeURIComponent(VERSION); /* 画像を差し替えたとき古い画像が残らないように */
 function fishPic(f,cls){
  return '<div class="fpic '+(cls||'')+'"><img src="'+imgSrc(f)+'" alt="'+f.n+'" loading="lazy" onerror="this.parentNode.outerHTML=\'<div class=&quot;fishart&quot;>\'+window.__fsvg('+FISH.indexOf(f)+')+\'</div>\'"></div>';
 }
