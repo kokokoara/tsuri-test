@@ -126,7 +126,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.14-21';
+const VERSION='2026.12.14-22';
 /* ランキング用:GASのウェブアプリURL(空ならランキングは準備中) */
 const GAS_URL='https://script.google.com/macros/s/AKfycbyNZTXt6LnigbZPBjCJExhwn1OO0uIJ4st_cQ5kiI7q7AGM--CoQyiMmORT5KGoPwe6og/exec';
 const $=id=>document.getElementById(id);
@@ -542,6 +542,7 @@ function renderMe(){
  $('nmSave').onclick=async()=>{
   const v=normName($('nmIn').value);if(!v||v===PNAME)return;
   $('rkMe').innerHTML='<p>ログイン中…</p>';
+  try{$('nmIn').blur()}catch(e){}
   const err=await doLogin(v);renderMe();if(err)$('rkMe').insertAdjacentHTML('beforeend','<p class="note" style="color:#e0483d;opacity:1">'+err+'</p>');loadRank();
  };
 }
@@ -590,7 +591,7 @@ function renderRank(){
 document.querySelectorAll('#rank .tabs button').forEach(b=>b.onclick=()=>{RKTAB=b.dataset.t;renderRank()});
 function openRank(){$('zukan').classList.add('hide');$('rank').classList.remove('hide');renderMe();loadRank()}
 $('rkOpen').onclick=openRank;$('rkBtn').onclick=openRank;$('tRank').onclick=openRank;
-$('rkClose').onclick=()=>$('rank').classList.add('hide');
+$('rkClose').onclick=()=>{try{document.activeElement&&document.activeElement.blur()}catch(e){}$('rank').classList.add('hide')};
 
 function openSpots(){
  $('pickHead').textContent='釣り場をえらぶ';
@@ -821,6 +822,8 @@ $('start').onclick=async()=>{
  const tn=$('tName')&&normName($('tName').value);
  if(tn&&tn!==PNAME){$('start').textContent='ログイン中…';const err=await doLogin(tn);$('start').textContent='釣りを始める';delete $('tLogin').dataset.edit;renderTitle();if(err){$('tLogin').insertAdjacentHTML('beforeend','<p class="note" style="color:#e0483d;opacity:1">'+err+'</p>');if(PNAME!==tn)return}}
  else if(PNAME)sync('sync');
+ /* iPhoneの「シェイクで取り消し」が出ないよう、入力欄から離れて入力内容も消しておく */
+ try{if(document.activeElement)document.activeElement.blur();if($('tName'))$('tName').value=''}catch(e){}
  $('title').classList.add('hide');S.st='pick';openSpots();
 };
 showHud();renderTitle();calcPeriod();setInterval(calcPeriod,20000);
