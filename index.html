@@ -126,75 +126,90 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.14-24';
+const VERSION='2026.12.14-25';
 /* ランキング用:GASのウェブアプリURL(空ならランキングは準備中) */
 const GAS_URL='https://script.google.com/macros/s/AKfycbyNZTXt6LnigbZPBjCJExhwn1OO0uIJ4st_cQ5kiI7q7AGM--CoQyiMmORT5KGoPwe6og/exec';
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
 const FLICK=500,SHAKU=170;
-/* t=レア度(1〜5) s=引きの強さ h=体高 sh=形(f普通/L細長/flat平たい/puf/mola/oar) */
+/* t=レア度(1〜5) s=引きの強さ k=関西名 p=釣り場 r=仕掛け tm=時間 lp=ルアーの好み sea=旬 id=画像名 */
 const FISH=[
- {n:'マイワシ',min:10,max:22,t:1,s:.8,c:'#6f93b8',h:20,dots:1,d:'体の横に黒い点が並ぶのが目印。サビキ釣りの定番'},
- {n:'カタクチイワシ',min:8,max:15,t:1,s:.7,c:'#7aa0c4',h:16,d:'口が大きく、下あごが小さい。群れで鈴なりに釣れる'},
- {n:'マアジ',min:12,max:35,t:1,s:1,c:'#a8b8bf',h:24,lh:'#d9c27a',d:'防波堤の大定番。尾の近くのトゲトゲのうろこ「ゼイゴ」が特徴'},
- {n:'マサバ',min:20,max:45,t:1,s:1.8,c:'#3f7f8f',h:22,wave:1,d:'背中の波模様が目印。小さくても引きが強い'},
- {n:'ゴマサバ',min:20,max:45,t:2,s:1.8,c:'#4a8a95',h:22,wave:1,sp:'#2a3a40',d:'お腹にゴマのような点々があるサバ'},
- {n:'サッパ',min:8,max:18,t:1,s:.7,c:'#b9c6cc',h:26,d:'瀬戸内では「ママカリ」。ご飯をママ(まま)借りるほどおいしい'},
- {n:'コノシロ',min:15,max:30,t:2,s:1,c:'#9fb0b8',h:28,dots:1,d:'出世魚。小さいうちは寿司ネタの「コハダ」'},
- {n:'サヨリ',min:20,max:40,t:2,s:.9,c:'#9ccbd8',sh:'L',jaw:1,d:'下あごが長く伸びた細長い魚。水面近くを泳ぐ'},
- {n:'シロギス',min:12,max:28,t:1,s:.9,c:'#e8d9b5',h:18,d:'砂地で釣れる上品な魚。「海の女王」と呼ばれる'},
- {n:'マハゼ',min:8,max:20,t:1,s:.7,c:'#b59a6b',h:22,sp:'#6a5434',d:'秋のハゼ釣りは家族で楽しめる人気の釣り'},
- {n:'メバル',min:12,max:30,t:2,s:1.2,c:'#6b6158',h:30,eye:12,d:'目が大きく張り出しているのが名前の由来'},
- {n:'カサゴ',min:12,max:30,t:1,s:1.3,c:'#c8553d',h:30,sp:'#f2d0b0',d:'岩のすき間にひそむ根魚。ヒレのトゲに注意'},
- {n:'クロソイ',min:15,max:45,t:2,s:1.6,c:'#4a4744',h:30,eye:10,d:'夜に釣れることが多い根魚'},
- {n:'アイナメ',min:15,max:45,t:2,s:1.6,c:'#8a6a3c',h:26,sp:'#5a4424',d:'北の海に多い根魚。「アブラコ」とも呼ばれる'},
- {n:'キュウセン',min:12,max:25,t:1,s:.8,c:'#8fc46a',h:20,lh:'#3d6a2a',d:'ベラの仲間。オスは緑っぽく、メスは赤っぽい'},
- {n:'ネンブツダイ',min:6,max:12,t:1,s:.5,c:'#e8a07a',h:30,bands:2,bc:'#7a3a20',eye:10,d:'エサ取り名人。オスは口の中で卵を守る'},
- {n:'スズメダイ',min:6,max:14,t:1,s:.5,c:'#5b6470',h:32,d:'防波堤のまわりに群れる小さな魚'},
- {n:'ウミタナゴ',min:12,max:25,t:1,s:.9,c:'#c9a28e',h:34,d:'卵ではなく、お腹の中で子どもを育てて産む'},
- {n:'メジナ',min:18,max:45,t:2,s:2.2,c:'#2f4a56',h:32,d:'関西では「グレ」。磯釣りの人気者'},
- {n:'クロダイ',min:25,max:55,t:3,s:2.6,c:'#3b3f46',h:36,d:'関西では「チヌ」。とても用心深い魚'},
- {n:'キビレ',min:20,max:45,t:2,s:2.2,c:'#8c8f86',h:36,fc:'#e8c84a',d:'クロダイにそっくりだけど、ヒレが黄色い'},
- {n:'ボラ',min:30,max:70,t:2,s:2.4,c:'#8a979c',h:24,d:'出世魚。水面をジャンプすることがある'},
- {n:'スズキ',min:40,max:90,t:3,s:3.2,c:'#a3b0b9',h:24,d:'「シーバス」とも呼ばれる出世魚。かかると大暴れ'},
- {n:'カワハギ',min:12,max:30,t:2,s:1.2,c:'#c8b48a',h:36,d:'おちょぼ口でエサだけ取っていく名人'},
- {n:'ウマヅラハギ',min:15,max:35,t:2,s:1.2,c:'#7d8a98',h:32,d:'馬のように長い顔をしたカワハギの仲間'},
- {n:'クサフグ',min:8,max:18,t:1,s:.6,c:'#9a9a5a',sh:'puf',sp:'#e8e8c0',d:'毒があるので絶対に食べてはダメ'},
- {n:'ハオコゼ',min:6,max:12,t:1,s:.4,c:'#b84a3a',h:28,d:'背びれに毒トゲ！素手でさわらないこと'},
- {n:'ゴンズイ',min:10,max:20,t:1,s:.7,c:'#4a3a3a',h:18,lh:'#e8c84a',d:'毒トゲあり。群れで「ゴンズイ玉」をつくる'},
- {n:'アイゴ',min:20,max:40,t:2,s:1.8,c:'#7a7a55',h:34,sp:'#e8e0b0',d:'ヒレに毒トゲ。関西では「バリ」と呼ばれる'},
- {n:'イシダイ',min:25,max:55,t:3,s:3.4,c:'#d8d4c0',h:36,bands:7,bc:'#2a2a2a',d:'くっきりしたしま模様。「磯の王者」'},
- {n:'イシガキダイ',min:25,max:55,t:4,s:3.4,c:'#d8d4c0',h:36,sp:'#2a2a2a',d:'石垣のような模様をしたイシダイの仲間'},
- {n:'マダイ',min:30,max:75,t:3,s:3,c:'#e0707a',h:38,sp:'#7fd0ff',d:'「魚の王様」。お祝いの席の主役'},
- {n:'ヒラメ',min:30,max:80,t:3,s:2.8,c:'#8a7a5a',sh:'flat',d:'砂にかくれて小魚をねらう。目は体の左側'},
- {n:'マコガレイ',min:20,max:40,t:2,s:1.6,c:'#9a8a60',sh:'flat',d:'ヒラメに似ているけど、目は体の右側'},
- {n:'タチウオ',min:60,max:120,t:3,s:2.4,c:'#d6dde2',sh:'L',d:'刀のように銀色に光る細長い魚'},
- {n:'マアナゴ',min:30,max:80,t:2,s:1.8,c:'#8a7a60',sh:'L',sp:'#f0e8d0',d:'夜釣りの定番。体がぬるぬるしている'},
- {n:'ウツボ',min:50,max:100,t:3,s:3,c:'#a08a40',sh:'L',sp:'#4a3a10',d:'鋭い歯をもつ「海のギャング」'},
- {n:'カンパチ',min:40,max:90,t:4,s:4,c:'#c9a86a',h:26,lh:'#e8d070',d:'頭の模様が漢字の「八」に見える'},
- {n:'ブリ',min:50,max:100,t:4,s:4,c:'#4f78a0',h:26,lh:'#e8d070',d:'出世魚。ツバス→ハマチ→メジロ→ブリ(関西)'},
- {n:'サワラ',min:50,max:100,t:3,s:3,c:'#6f8ea8',h:16,sp:'#3a5068',d:'細長い体で歯が鋭い。漢字では「鰆」'},
- {n:'シマアジ',min:30,max:80,t:4,s:3.6,c:'#b7c3c0',h:30,lh:'#e8d070',d:'体に黄色い線が入った高級魚'},
- {n:'マゴチ',min:30,max:60,t:3,s:2.2,c:'#8a7255',sh:'flat',d:'平たい頭で砂地にひそむ'},
- {n:'カマス',min:20,max:45,t:2,s:1.4,c:'#a9b7a0',h:14,d:'口がとがった細長い魚。群れで泳ぐ'},
- {n:'ダツ',min:50,max:100,t:3,s:2,c:'#6aa0b8',sh:'L',bill:1,d:'くちばしのような口で水面を跳ねる'},
- {n:'メッキ',min:10,max:25,t:2,s:1.4,c:'#c8ccc6',h:32,fc:'#e8c84a',d:'南の海から流れてきたアジの仲間の子ども'},
- {n:'ヒイラギ',min:6,max:12,t:1,s:.5,c:'#d0d6d8',h:36,d:'ぬるぬるした小魚。体がうっすら光ることも'},
- {n:'マンボウ',min:80,max:250,t:5,s:3.5,c:'#8a99a6',sh:'mola',d:'のんびり漂う巨大魚。防波堤に来るのは超レア'},
- {n:'リュウグウノツカイ',min:200,max:500,t:5,s:3,c:'#d0d8de',sh:'oar',d:'深海の使者。見つかるとニュースになるほど珍しい'},
- {n:'シーラカンス',min:100,max:180,t:5,s:4.5,c:'#3c5a78',h:34,sp:'#cfe0ee',fc:'#2c4560',d:'生きた化石！……なぜ防波堤に!?'},
- {n:'カジキ',min:150,max:300,t:5,s:5,c:'#2c4c8c',h:30,bill:1,d:'海の剣士。防波堤から釣れたら伝説になる'}
+ {"n": "マアジ", "min": 12, "max": 35, "t": 1, "s": 1, "p": "bis", "r": "SUL", "tm": "a", "id": "aji", "lp": "w", "sea": "su", "c": "#a8b8bf", "h": 24, "lh": "#d9c27a", "d": "防波堤の大定番。尾の近くのトゲトゲのうろこ「ゼイゴ」が特徴"},
+ {"n": "マイワシ", "min": 10, "max": 22, "t": 1, "s": 0.8, "p": "bi", "r": "SU", "tm": "a", "id": "iwashi", "sea": "au", "c": "#6f93b8", "h": 20, "dots": 1, "d": "体の横に黒い点が並ぶのが目印。サビキ釣りの定番"},
+ {"n": "カタクチイワシ", "k": "セグロ", "min": 8, "max": 15, "t": 1, "s": 0.7, "p": "b", "r": "S", "tm": "a", "id": "katakuchi", "sea": "su", "c": "#7aa0c4", "h": 16, "d": "口が大きく、下あごが小さい。群れで鈴なりに釣れる"},
+ {"n": "マサバ", "min": 20, "max": 45, "t": 1, "s": 1.8, "p": "bis", "r": "SL", "tm": "a", "id": "saba", "lp": "f", "sea": "au", "c": "#3f7f8f", "h": 22, "wave": 1, "d": "背中の波模様が目印。小さくても引きが強い"},
+ {"n": "サッパ", "k": "ママカリ", "min": 8, "max": 18, "t": 1, "s": 0.7, "p": "b", "r": "S", "tm": "d", "id": "sappa", "sea": "au", "c": "#b9c6cc", "h": 26, "d": "瀬戸内では「ママカリ」。ご飯をママ(まま)借りるほどおいしい"},
+ {"n": "コノシロ", "k": "ツナシ", "min": 15, "max": 30, "t": 2, "s": 1, "p": "b", "r": "S", "tm": "a", "id": "konoshiro", "sea": "wi", "c": "#9fb0b8", "h": 28, "dots": 1, "d": "出世魚。小さいうちは寿司ネタの「コハダ」"},
+ {"n": "トウゴロウイワシ", "min": 6, "max": 12, "t": 1, "s": 0.5, "p": "b", "r": "S", "tm": "d", "id": "tougorou", "sea": "su", "c": "#c9d6dc", "h": 14, "lh": "#7fa8c0", "d": "イワシに似ているが別の仲間。サビキの外道の常連"},
+ {"n": "スズメダイ", "k": "オセン", "min": 6, "max": 14, "t": 1, "s": 0.5, "p": "bi", "r": "SU", "tm": "d", "id": "suzume", "c": "#5b6470", "h": 32, "d": "防波堤のまわりに群れる小さな魚"},
+ {"n": "ネンブツダイ", "min": 6, "max": 12, "t": 1, "s": 0.5, "p": "bi", "r": "SU", "tm": "n", "id": "nenbutsu", "sea": "su", "c": "#e8a07a", "h": 30, "bands": 2, "bc": "#7a3a20", "eye": 10, "d": "エサ取り名人。オスは口の中で卵を守る"},
+ {"n": "ヒイラギ", "k": "ゼンメ", "min": 6, "max": 12, "t": 1, "s": 0.5, "p": "bs", "r": "SN", "tm": "a", "id": "hiiragi", "c": "#d0d6d8", "h": 36, "d": "ぬるぬるした小魚。体がうっすら光ることも"},
+ {"n": "ウミタナゴ", "min": 12, "max": 25, "t": 1, "s": 0.9, "p": "bi", "r": "SU", "tm": "a", "id": "umitanago", "sea": "sp", "c": "#c9a28e", "h": 34, "d": "卵ではなく、お腹の中で子どもを育てて産む"},
+ {"n": "カサゴ", "k": "ガシラ", "min": 12, "max": 30, "t": 1, "s": 1.3, "p": "bi", "r": "UN", "tm": "a", "id": "kasago", "sea": "wi", "c": "#c8553d", "h": 30, "sp": "#f2d0b0", "d": "岩のすき間にひそむ根魚。ヒレのトゲに注意"},
+ {"n": "メバル", "min": 12, "max": 30, "t": 2, "s": 1.2, "p": "bi", "r": "UL", "tm": "n", "id": "mebaru", "lp": "w", "sea": "sp", "c": "#6b6158", "h": 30, "eye": 12, "d": "目が大きく張り出しているのが名前の由来"},
+ {"n": "アイナメ", "k": "アブラメ", "min": 15, "max": 45, "t": 2, "s": 1.6, "p": "bi", "r": "UN", "tm": "a", "id": "ainame", "sea": "wi", "c": "#8a6a3c", "h": 26, "sp": "#5a4424", "d": "北の海に多い根魚。「アブラコ」とも呼ばれる"},
+ {"n": "イソギンポ", "min": 5, "max": 10, "t": 1, "s": 0.5, "p": "bi", "r": "UN", "tm": "d", "id": "isoginpo", "c": "#8a6a4a", "h": 16, "sp": "#3a2a1a", "eye": 8, "d": "岩の穴にすむ、ひょうきんな顔の小魚。穴釣りの常連"},
+ {"n": "アナハゼ", "min": 8, "max": 15, "t": 1, "s": 0.6, "p": "bi", "r": "UN", "tm": "a", "id": "anahaze", "sea": "sp", "c": "#6f7a3a", "h": 20, "sp": "#3a4018", "d": "海藻のかげにすむ緑や茶色の小魚。エサに真っ先に食いつく"},
+ {"n": "クロダイ", "k": "チヌ", "min": 25, "max": 55, "t": 3, "s": 2.6, "p": "bi", "r": "UL", "tm": "a", "id": "kurodai", "lp": "w", "sea": "sp", "c": "#3b3f46", "h": 36, "d": "関西では「チヌ」。とても用心深い魚"},
+ {"n": "キビレ", "min": 20, "max": 45, "t": 2, "s": 2.2, "p": "bs", "r": "NL", "tm": "a", "id": "kibire", "lp": "w", "sea": "su", "c": "#8c8f86", "h": 36, "fc": "#e8c84a", "d": "クロダイにそっくりだけど、ヒレが黄色い"},
+ {"n": "スズキ", "k": "ハネ", "min": 40, "max": 90, "t": 3, "s": 3.2, "p": "bis", "r": "UL", "tm": "n", "id": "suzuki", "lp": "w", "sea": "au", "c": "#a3b0b9", "h": 24, "d": "関西ではセイゴ→ハネ→スズキと名前が変わる出世魚。かかると大暴れ"},
+ {"n": "ボラ", "min": 30, "max": 70, "t": 2, "s": 2.4, "p": "bis", "r": "SUN", "tm": "a", "id": "bora", "sea": "wi", "c": "#8a979c", "h": 24, "d": "出世魚。水面をジャンプすることがある"},
+ {"n": "カワハギ", "min": 12, "max": 30, "t": 2, "s": 1.2, "p": "bi", "r": "NU", "tm": "d", "id": "kawahagi", "sea": "au", "c": "#c8b48a", "h": 36, "d": "おちょぼ口でエサだけ取っていく名人"},
+ {"n": "ウマヅラハギ", "min": 15, "max": 35, "t": 2, "s": 1.2, "p": "bi", "r": "SU", "tm": "d", "id": "umazura", "sea": "au", "c": "#7d8a98", "h": 32, "d": "馬のように長い顔をしたカワハギの仲間"},
+ {"n": "クサフグ", "min": 8, "max": 18, "t": 1, "s": 0.6, "p": "bis", "r": "SNU", "tm": "a", "id": "kusafugu", "c": "#9a9a5a", "sh": "puf", "sp": "#e8e8c0", "d": "毒があるので絶対に食べてはダメ"},
+ {"n": "ハコフグ", "min": 10, "max": 25, "t": 2, "s": 0.6, "p": "bi", "r": "SU", "tm": "d", "id": "hakofugu", "sea": "su", "c": "#e8c84a", "sh": "puf", "sp": "#2a3a6a", "d": "体が箱のように硬い、黄色に黒い点のフグの仲間。皮に毒がある"},
+ {"n": "キュウセン", "k": "ベラ", "min": 12, "max": 25, "t": 1, "s": 0.8, "p": "bis", "r": "NU", "tm": "d", "id": "kyusen", "sea": "su", "c": "#8fc46a", "h": 20, "lh": "#3d6a2a", "d": "ベラの仲間。オスは緑っぽく、メスは赤っぽい"},
+ {"n": "ハオコゼ", "min": 6, "max": 12, "t": 1, "s": 0.4, "p": "bi", "r": "UN", "tm": "a", "id": "haokoze", "c": "#b84a3a", "h": 28, "d": "背びれに毒トゲ！素手でさわらないこと"},
+ {"n": "ゴンズイ", "min": 10, "max": 20, "t": 1, "s": 0.7, "p": "bi", "r": "NU", "tm": "n", "id": "gonzui", "sea": "su", "c": "#4a3a3a", "h": 18, "lh": "#e8c84a", "d": "毒トゲあり。群れで「ゴンズイ玉」をつくる"},
+ {"n": "アイゴ", "k": "バリ", "min": 20, "max": 40, "t": 2, "s": 1.8, "p": "bi", "r": "U", "tm": "a", "id": "aigo", "sea": "au", "c": "#7a7a55", "h": 34, "sp": "#e8e0b0", "d": "ヒレに毒トゲ。関西では「バリ」と呼ばれる"},
+ {"n": "シロギス", "k": "キス", "min": 12, "max": 28, "t": 1, "s": 0.9, "p": "s", "r": "N", "tm": "d", "id": "kisu", "sea": "su", "c": "#e8d9b5", "h": 18, "d": "砂地で釣れる上品な魚。「海の女王」と呼ばれる"},
+ {"n": "マハゼ", "k": "ハゼ", "min": 8, "max": 20, "t": 1, "s": 0.7, "p": "bs", "r": "N", "tm": "d", "id": "haze", "sea": "au", "c": "#b59a6b", "h": 22, "sp": "#6a5434", "d": "秋のハゼ釣りは家族で楽しめる人気の釣り"},
+ {"n": "チチブ", "min": 5, "max": 10, "t": 1, "s": 0.4, "p": "bs", "r": "N", "tm": "a", "id": "chichibu", "c": "#4a4038", "h": 20, "eye": 8, "d": "港の岸壁や河口にすむ黒っぽいハゼの仲間。よく釣れる"},
+ {"n": "ネズミゴチ", "k": "ガッチョ", "min": 10, "max": 20, "t": 1, "s": 0.7, "p": "s", "r": "N", "tm": "d", "id": "gaccho", "sea": "su", "c": "#b8a070", "sh": "flat", "d": "投げ釣りの定番。ぬるぬるした体と平たい頭。関西ではガッチョ"},
+ {"n": "イシモチ", "k": "グチ", "min": 15, "max": 35, "t": 2, "s": 1.2, "p": "s", "r": "N", "tm": "n", "id": "ishimochi", "sea": "su", "c": "#c0c4c4", "h": 24, "eye": 9, "d": "釣り上げると「グーグー」と鳴く。関西ではグチ"},
+ {"n": "マコガレイ", "k": "カレイ", "min": 20, "max": 40, "t": 2, "s": 1.6, "p": "bs", "r": "N", "tm": "d", "id": "karei", "sea": "wi", "c": "#9a8a60", "sh": "flat", "d": "ヒラメに似ているけど、目は体の右側"},
+ {"n": "ヒラメ", "min": 30, "max": 80, "t": 3, "s": 2.8, "p": "s", "r": "NL", "tm": "a", "id": "hirame", "lp": "w", "sea": "wi", "c": "#8a7a5a", "sh": "flat", "d": "砂にかくれて小魚をねらう。目は体の左側"},
+ {"n": "マゴチ", "min": 30, "max": 60, "t": 3, "s": 2.2, "p": "s", "r": "NL", "tm": "d", "id": "magochi", "lp": "w", "sea": "su", "c": "#8a7255", "sh": "flat", "d": "平たい頭で砂地にひそむ"},
+ {"n": "アカエイ", "min": 40, "max": 100, "t": 3, "s": 3.4, "p": "bs", "r": "N", "tm": "a", "id": "akaei", "sea": "su", "c": "#8a6a50", "sh": "flat", "d": "尾に毒のトゲを持つ平たい魚。重く強烈な引きで底にはりつく"},
+ {"n": "タチウオ", "min": 60, "max": 120, "t": 3, "s": 2.4, "p": "b", "r": "UL", "tm": "n", "id": "tachiuo", "lp": "w", "sea": "au", "c": "#d6dde2", "sh": "L", "d": "刀のように銀色に光る細長い魚"},
+ {"n": "マアナゴ", "k": "アナゴ", "min": 30, "max": 80, "t": 2, "s": 1.8, "p": "bs", "r": "N", "tm": "n", "id": "anago", "sea": "su", "c": "#8a7a60", "sh": "L", "sp": "#f0e8d0", "d": "夜釣りの定番。体がぬるぬるしている"},
+ {"n": "ダツ", "min": 50, "max": 100, "t": 3, "s": 2, "p": "bi", "r": "L", "tm": "d", "id": "datsu", "lp": "f", "sea": "su", "c": "#6aa0b8", "sh": "L", "bill": 1, "d": "くちばしのような口で水面を跳ねる"},
+ {"n": "メジナ", "k": "グレ", "min": 18, "max": 45, "t": 2, "s": 2.2, "p": "i", "r": "U", "tm": "a", "id": "mejina", "sea": "wi", "c": "#2f4a56", "h": 32, "d": "関西では「グレ」。磯釣りの人気者"},
+ {"n": "イシダイ", "min": 25, "max": 55, "t": 3, "s": 3.4, "p": "i", "r": "U", "tm": "d", "id": "ishidai", "sea": "su", "c": "#d8d4c0", "h": 36, "bands": 7, "bc": "#2a2a2a", "d": "くっきりしたしま模様。「磯の王者」"},
+ {"n": "マダイ", "min": 30, "max": 75, "t": 3, "s": 3, "p": "is", "r": "UN", "tm": "a", "id": "madai", "sea": "sp", "c": "#e0707a", "h": 38, "sp": "#7fd0ff", "d": "「魚の王様」。お祝いの席の主役"},
+ {"n": "ブダイ", "min": 25, "max": 45, "t": 2, "s": 2, "p": "i", "r": "U", "tm": "d", "id": "budai", "sea": "wi", "c": "#4a7ab0", "h": 30, "fc": "#c85a4a", "d": "青や赤の美しいうろこを持つ。海藻を食べる磯の魚"},
+ {"n": "ミノカサゴ", "min": 15, "max": 30, "t": 3, "s": 1.4, "p": "i", "r": "U", "tm": "a", "id": "minokasago", "sea": "su", "c": "#c84a3a", "h": 30, "bands": 6, "bc": "#f4e6d8", "d": "ひらひらした大きなヒレが美しいが、トゲに毒がある"},
+ {"n": "ウツボ", "min": 50, "max": 100, "t": 3, "s": 3, "p": "i", "r": "U", "tm": "n", "id": "utsubo", "sea": "wi", "c": "#a08a40", "sh": "L", "sp": "#4a3a10", "d": "鋭い歯をもつ「海のギャング」"},
+ {"n": "カンパチ", "min": 40, "max": 90, "t": 4, "s": 4, "p": "i", "r": "L", "tm": "d", "id": "kanpachi", "lp": "f", "sea": "au", "c": "#c9a86a", "h": 26, "lh": "#e8d070", "d": "頭の模様が漢字の「八」に見える"},
+ {"n": "ブリ", "k": "ハマチ", "min": 50, "max": 100, "t": 4, "s": 4, "p": "bi", "r": "L", "tm": "d", "id": "buri", "lp": "f", "sea": "wi", "c": "#4f78a0", "h": 26, "lh": "#e8d070", "d": "出世魚。関西ではツバス→ハマチ→メジロ→ブリ"},
+ {"n": "シマアジ", "min": 30, "max": 80, "t": 4, "s": 3.6, "p": "i", "r": "UL", "tm": "d", "id": "shimaaji", "lp": "f", "sea": "su", "c": "#b7c3c0", "h": 30, "lh": "#e8d070", "d": "体に黄色い線が入った高級魚"},
+ {"n": "サワラ", "k": "サゴシ", "min": 50, "max": 100, "t": 3, "s": 3, "p": "bs", "r": "L", "tm": "d", "id": "sawara", "lp": "f", "sea": "au", "c": "#6f8ea8", "h": 16, "sp": "#3a5068", "d": "細長い体で歯が鋭い。若いうちは関西でサゴシと呼ばれる"},
+ {"n": "マダコ", "k": "タコ", "min": 30, "max": 70, "t": 2, "s": 2.6, "p": "b", "r": "NU", "tm": "a", "id": "tako", "sea": "su", "c": "#a0604a", "sh": "puf", "sp": "#d8a080", "d": "防波堤の際でエサに抱きつく。岩にはりつくとなかなか動かない"},
+ {"n": "タツノオトシゴ", "min": 6, "max": 12, "t": 4, "s": 0.3, "p": "bi", "r": "SU", "tm": "a", "id": "tatsunootoshigo", "sea": "su", "c": "#d0a050", "h": 18, "eye": 7, "d": "馬のような顔の、れっきとした魚。オスがお腹で子育てする"},
+ {"n": "イカナゴ", "min": 5, "max": 15, "t": 2, "s": 0.5, "p": "b", "r": "S", "tm": "d", "id": "ikanago", "sea": "sp", "c": "#a8c0cc", "h": 10, "lh": "#d0e0e8", "d": "大阪湾の春の風物詩。稚魚は「くぎ煮」になる"},
+ {"n": "ホウボウ", "min": 20, "max": 40, "t": 3, "s": 1.6, "p": "s", "r": "N", "tm": "d", "id": "houbou", "sea": "sp", "c": "#d8706a", "h": 24, "fc": "#4ab0a0", "d": "青く大きな胸びれを広げて海底を歩く。「ボーボー」と鳴く"},
+ {"n": "アオリイカ", "min": 15, "max": 45, "t": 3, "s": 2, "p": "bi", "r": "UL", "tm": "a", "id": "aori", "lp": "w", "sea": "sp", "c": "#b8a8c8", "h": 22, "d": "イカの王様。春は大きな親イカ、秋は小さな新子が狙える"},
+ {"n": "ハモ", "min": 50, "max": 100, "t": 3, "s": 2.8, "p": "bs", "r": "N", "tm": "n", "id": "hamo", "sea": "su", "c": "#8a8060", "sh": "L", "d": "関西の夏の味。鋭い歯を持ち、夜の大阪湾でよく釣れる"},
+ {"n": "ソウダガツオ", "min": 25, "max": 40, "t": 2, "s": 2.4, "p": "bi", "r": "SL", "tm": "d", "id": "souda", "lp": "f", "sea": "su", "c": "#3f6f9f", "h": 24, "wave": 1, "d": "夏から秋に群れで回ってくる小型のカツオ。引きが強い"},
+ {"n": "シイラ", "min": 60, "max": 130, "t": 4, "s": 4.2, "p": "i", "r": "L", "tm": "d", "id": "shiira", "lp": "f", "sea": "su", "c": "#5aa86a", "h": 30, "fc": "#e8c84a", "sp": "#2a5a8a", "d": "金と緑に輝く夏の大型魚。豪快にジャンプする"},
+ {"n": "サヨリ", "min": 20, "max": 40, "t": 2, "s": 0.9, "p": "bi", "r": "SU", "tm": "d", "id": "sayori", "sea": "au", "c": "#9ccbd8", "sh": "L", "jaw": 1, "d": "下あごが長く伸びた細長い魚。水面近くを泳ぐ"},
+ {"n": "サンマ", "min": 25, "max": 35, "t": 3, "s": 1, "p": "b", "r": "S", "tm": "n", "id": "sanma", "sea": "au", "c": "#5a7aa0", "sh": "L", "jaw": 1, "d": "秋の味覚の代表。岸に群れが寄ってくるのはまれ"},
+ {"n": "カマス", "min": 20, "max": 45, "t": 2, "s": 1.4, "p": "bs", "r": "SL", "tm": "a", "id": "kamasu", "lp": "f", "sea": "au", "c": "#a9b7a0", "h": 14, "d": "口がとがった細長い魚。群れで泳ぐ"},
+ {"n": "コウイカ", "k": "スミイカ", "min": 15, "max": 30, "t": 2, "s": 1.6, "p": "bs", "r": "NL", "tm": "a", "id": "kouika", "lp": "w", "sea": "wi", "c": "#9a7a60", "sh": "puf", "sp": "#e8d8c0", "d": "背中に硬い甲を持つイカ。釣り上げるとスミを勢いよく吐く"},
+ {"n": "ヤリイカ", "min": 20, "max": 40, "t": 3, "s": 1.4, "p": "b", "r": "UL", "tm": "n", "id": "yariika", "lp": "w", "sea": "wi", "c": "#d8b0a0", "sh": "L", "d": "槍のように細長いイカ。冬の夜の防波堤で狙う"},
+ {"n": "アンコウ", "min": 40, "max": 90, "t": 4, "s": 3, "p": "s", "r": "N", "tm": "a", "id": "ankou", "sea": "wi", "c": "#6a5a48", "sh": "flat", "d": "冬の鍋の王様。まれに岸から釣れる珍客"},
+ {"n": "マンボウ", "min": 80, "max": 250, "t": 5, "s": 3.5, "p": "b", "r": "S", "tm": "a", "id": "manbou", "c": "#8a99a6", "sh": "mola", "d": "のんびり漂う巨大魚。防波堤に来るのは超レア"},
+ {"n": "リュウグウノツカイ", "min": 200, "max": 500, "t": 5, "s": 3, "p": "s", "r": "N", "tm": "a", "id": "ryugu", "c": "#d0d8de", "sh": "oar", "d": "深海の使者。見つかるとニュースになるほど珍しい"},
+ {"n": "シーラカンス", "min": 100, "max": 180, "t": 5, "s": 4.5, "p": "i", "r": "U", "tm": "a", "id": "coela", "c": "#3c5a78", "h": 34, "sp": "#cfe0ee", "fc": "#2c4560", "d": "生きた化石！……なぜ防波堤に!?"},
+ {"n": "カジキ", "min": 150, "max": 300, "t": 5, "s": 5, "p": "bis", "r": "L", "tm": "a", "id": "kajiki", "lp": "f", "c": "#2c4c8c", "h": 30, "bill": 1, "d": "海の剣士。防波堤から釣れたら伝説になる"}
 ];
 const TW={1:30,2:14,3:6,4:3,5:1.2},TF={1:0,2:0,3:.3,4:.55,5:.8};
-/* 釣り場 b=防波堤 i=磯 s=砂浜 / 仕掛け S=サビキ N=ちょい投げ U=ウキ L=ルアー / 時間 d=昼型 n=夜型 a=いつでも / ルアーの好み f=速巻き w=ゆっくり */
-const PT={
- マイワシ:'bi SU a',カタクチイワシ:'b S a',マアジ:'bis SUL a w',マサバ:'bis SL a f',ゴマサバ:'bi SL a f',サッパ:'b S d',コノシロ:'b S a',サヨリ:'bi SU d',シロギス:'s N d',マハゼ:'s N d',
- メバル:'bi UL n w',カサゴ:'bi UN a',クロソイ:'bi UL n w',アイナメ:'bi UN a',キュウセン:'is NU d',ネンブツダイ:'bi SU n',スズメダイ:'bi SU d',ウミタナゴ:'bi SU a',メジナ:'i U a',クロダイ:'bi UL a w',
- キビレ:'bs NL a w',ボラ:'bis SUN a',スズキ:'bis UL n w',カワハギ:'bi NU d',ウマヅラハギ:'bi SU d',クサフグ:'bis SNU a',ハオコゼ:'i U a',ゴンズイ:'bi NU n',アイゴ:'bi U a',イシダイ:'i U d',
- イシガキダイ:'i U d',マダイ:'is UN a',ヒラメ:'s NL a w',マコガレイ:'s N d',タチウオ:'b UL n w',マアナゴ:'bs N n',ウツボ:'i U n',カンパチ:'i L d f',ブリ:'bi L d f',サワラ:'bs L d f',
- シマアジ:'i UL d f',マゴチ:'s NL d w',カマス:'bs SL a f',ダツ:'bi L d f',メッキ:'bi L a f',ヒイラギ:'bs SN a',
- マンボウ:'b S a',リュウグウノツカイ:'s N a',シーラカンス:'i U a',カジキ:'bis L a f'};
-FISH.forEach(f=>{f.w=TW[f.t];f.far=TF[f.t];f.win=Math.max(600,1400-f.s*150);const a=PT[f.n].split(' ');f.p=a[0];f.r=a[1];f.tm=a[2];f.lp=a[3]||''});
+FISH.forEach(f=>{f.w=TW[f.t];f.far=TF[f.t];f.win=Math.max(600,1400-f.s*150);f.lp=f.lp||''});
+/* 表示名:関西名があればカッコで付ける */
+const dn=f=>f.n+(f.k?'('+f.k+')':'');
+/* 旬 */
+const SEAN={sp:'春',su:'夏',au:'秋',wi:'冬'};
+const curSea=()=>{const m=new Date().getMonth()+1;return m>=3&&m<=5?'sp':m<=8&&m>=6?'su':m>=9&&m<=11?'au':'wi'};
 const SPOTS={b:{n:'防波堤',d:'足場がよく、どの仕掛けも使える。種類がいちばん多い',rigs:'SNUL'},i:{n:'磯',d:'岩場の強者ぞろい。ウキ釣りとルアーで挑む',rigs:'UL'},s:{n:'砂浜',d:'遠投で底の魚やフィッシュイーターを狙う',rigs:'NL'}};
 const RIGS={
  S:{n:'サビキ',d:'足元に落として、しゃくってまき餌。小魚の群れが鈴なりに',range:[5,10]},
@@ -367,6 +382,7 @@ function pickFish(lp){
   if(PER.bonus&&f.t>=3)w*=3;
   if(RIG==='L'&&lp&&f.lp&&f.lp!==lp)w*=.3;
   if(sp&&f.n===sp.fish)w*=10;
+  if(f.sea)w*=f.sea===curSea()?2:.6;                 /* 旬 */
   if(!ZK[f.n])w*=3;                                  /* 未発見ボーナス */
   if(TR&&TR.fish===f.n)w*=4;                         /* ヌシの気配 */
   if(f.n===LAST.n&&LAST.k>=2)w*=Math.pow(.5,LAST.k-1); /* 群れが散る */
@@ -393,7 +409,7 @@ function hook(){
  if(nushi){
   SND.gon();setTimeout(SND.gon,300);vib([400,100,400]);
   $('flash').style.background='#000';flash(.75,700);setTimeout(()=>$('flash').style.background='#fff',1000);
-  msg('ヌシだ！！\n'+S.fish.n+'のヌシがかかった',2200);
+  msg('ヌシだ！！\n'+dn(S.fish)+'のヌシがかかった',2200);
  }else{SND.hook();vib(120);msg(cnt>1?'ヒット！\n'+cnt+'匹かかった！':'ヒット！',1000)}
  panel('fight');
 }
@@ -429,7 +445,7 @@ function caught(){
  /* 登録済みの★1はテンポよく */
  if(f.t===1&&!first&&!big&&!nushi&&!unlocked.length){
   S.st='toast';tone(880,.12,'triangle',.18);tone(1175,.18,'triangle',.18,null,.1);
-  msg(f.n+(n>1?' ×'+n+' 鈴なり！':'')+'\n'+size+'cm'+(best?' 自己ベスト！':''),1500);
+  msg(dn(f)+(n>1?' ×'+n+' 鈴なり！':'')+'\n'+size+'cm'+(best?' 自己ベスト！':''),1500);
   setTimeout(()=>{if(S.st==='toast')ready()},1500);return;
  }
  setTimeout(()=>{
@@ -439,10 +455,11 @@ function caught(){
  $('resCard').innerHTML=
   '<p class="note">釣り上げた！</p>'+
   fishPic(f,nushi?'nushi':big?'gold':'')+
-  '<h2>'+f.n+(n>1?' ×'+n:'')+'</h2>'+
+  '<h2>'+dn(f)+(n>1?' ×'+n:'')+'</h2>'+
+  (f.sea===curSea()?'<span class="tag" style="background:#5fe08a;color:#063">今が旬！</span>':'')+
   '<div class="stars">'+stars(f)+'</div>'+
   '<div class="size">'+size+'<span style="font-size:20px">cm</span></div>'+
-  (nushi?'<span class="tag" style="background:#1d1d2b;color:#ffd34d;font-size:18px;padding:4px 16px">'+f.n+'のヌシ 討伐！</span>':'')+
+  (nushi?'<span class="tag" style="background:#1d1d2b;color:#ffd34d;font-size:18px;padding:4px 16px">'+dn(f)+'のヌシ 討伐！</span>':'')+
   (big?'<span class="tag" style="background:#f5a700;color:#fff;font-size:16px">特大サイズ！</span>':'')+
   (n>1?'<span class="tag">鈴なり！</span>':'')+
   (f.t===5?'<span class="tag" style="background:#e0483d;color:#fff">超レア！</span>':'')+
@@ -461,7 +478,7 @@ const stars=f=>'★'.repeat(f.t);
 const eyeS=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#fff"/><circle cx="'+(x-1)+'" cy="'+y+'" r="'+r*.55+'" fill="#111"/>';
 function spots(f,cx,cy,rx,ry,n){let s='';for(let i=0;i<n;i++){const a=i*2.39996,k=Math.sqrt((i+.5)/n);s+='<circle cx="'+(cx+Math.cos(a)*rx*k*.85).toFixed(1)+'" cy="'+(cy+Math.sin(a)*ry*k*.8).toFixed(1)+'" r="'+(2.2+(i%3))+'" fill="'+f.sp+'" opacity=".75"/>'}return s}
 /* 魚の画像(img/01.jpg〜50.jpg)。読み込めないときはプログラムで描いた絵に切り替える */
-const imgSrc=f=>'img/'+String(FISH.indexOf(f)+1).padStart(2,'0')+'.jpg?v='+encodeURIComponent(VERSION); /* 画像を差し替えたとき古い画像が残らないように */
+const imgSrc=f=>'img/'+f.id+'.jpg?v='+encodeURIComponent(VERSION); /* 魚ごとの画像。更新時に古い画像が残らないよう版番号つき */
 function fishPic(f,cls){
  return '<div class="fpic '+(cls||'')+'"><img src="'+imgSrc(f)+'" alt="'+f.n+'" loading="lazy" onerror="this.parentNode.outerHTML=\'<div class=&quot;fishart&quot;>\'+window.__fsvg('+FISH.indexOf(f)+')+\'</div>\'"></div>';
 }
@@ -515,8 +532,8 @@ function fishSVG(f){
 function renderZukan(){
  $('zkHead').innerHTML='釣り図鑑 '+found()+' / '+FISH.length+'<br><span style="font-size:14px">ヌシ討伐 '+FISH.filter(f=>ZK[f.n]&&ZK[f.n].nushi).length+' / '+FISH.length+'</span>';
  $('zkList').innerHTML=FISH.map((f,i)=>{const r=ZK[f.n];
-  const hp='<br><span class="hintp">'+f.p.split('').map(c=>SPOTS[c].n).join('・')+'<br>'+f.r.split('').map(c=>RIGS[c].n).join('・')+' / '+(f.t===5?'超レア':TMN[f.tm])+'</span>';
-  return r?'<div>'+fishPic(f,r.nushi?'nushi':'')+'No.'+(i+1)+' '+f.n+'<br><span class="note">'+r.count+'匹 / 最大'+r.best+'cm'+(r.big?'<br>特大 '+r.big+'回':'')+'</span>'+(r.nushi?'<br><span class="tag" style="background:#1d1d2b;color:#ffd34d;font-size:11px">ヌシ討伐 '+r.nushi+'cm</span>':'')+hp+'</div>'
+  const hp='<br><span class="hintp">'+f.p.split('').map(c=>SPOTS[c].n).join('・')+'<br>'+f.r.split('').map(c=>RIGS[c].n).join('・')+' / '+(f.t===5?'超レア':TMN[f.tm])+(f.sea?'<br>旬:'+SEAN[f.sea]+(f.sea===curSea()?' <b style="color:#1a9a50">今が旬！</b>':''):'')+'</span>';
+  return r?'<div>'+fishPic(f,r.nushi?'nushi':'')+'No.'+(i+1)+' '+dn(f)+'<br><span class="note">'+r.count+'匹 / 最大'+r.best+'cm'+(r.big?'<br>特大 '+r.big+'回':'')+'</span>'+(r.nushi?'<br><span class="tag" style="background:#1d1d2b;color:#ffd34d;font-size:11px">ヌシ討伐 '+r.nushi+'cm</span>':'')+hp+'</div>'
    :'<div class="no"><svg viewBox="0 0 10 4"></svg>No.'+(i+1)+' ？？？<br><span class="stars" style="font-size:12px">'+stars(f)+'</span>'+hp+'</div>'}).join('');
 }
 $('zkBtn').onclick=()=>{renderZukan();$('zukan').classList.remove('hide')};
@@ -579,13 +596,14 @@ function renderRank(){
  document.querySelectorAll('#rank .tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===RKTAB));
  const line=(i,name,val)=>'<div class="ln'+(name===PNAME?' me':'')+'"><b>'+(i+1)+'</b><span>'+esc(name)+'</span><span>'+val+'</span></div>';
  let h='';
+ const NAMES=new Set(FISH.map(f=>f.n));RK.forEach(p=>{p.found=Object.keys(p.best||{}).filter(k=>NAMES.has(k)).length});
  if(RKTAB==='zk'){h=RK.slice().sort((a,b)=>b.found-a.found).map((p,i)=>line(i,p.name,p.found+' / '+FISH.length+'種')).join('')}
  else if(RKTAB==='nu'){const l=RK.filter(p=>p.nushi>0).sort((a,b)=>b.nushi-a.nushi);h=l.length?l.map((p,i)=>line(i,p.name,p.nushi+'匹')).join(''):'<p>まだ誰もヌシを討伐していません</p>'}
  else{
   FISH.forEach((f,k)=>{const l=RK.filter(p=>p.best&&p.best[f.n]).map(p=>({name:p.name,v:+p.best[f.n]})).sort((a,b)=>b.v-a.v).slice(0,3);
    if(!l.length)return;
    /* 自分がまだ釣っていない魚は名前を伏せる(ネタバレ防止) */
-   const head=ZK[f.n]?f.n:'？？？ <span class="stars" style="font-size:12px">'+stars(f)+'</span> <span class="sub">誰かが釣った！</span>';
+   const head=ZK[f.n]?dn(f):'？？？ <span class="stars" style="font-size:12px">'+stars(f)+'</span> <span class="sub">誰かが釣った！</span>';
    h+='<div class="fh">No.'+(k+1)+' '+head+'</div>'+l.map((x,i)=>line(i,x.name,x.v+'cm')).join('')});
   if(!h)h='<p>まだ記録がありません</p>';
  }
