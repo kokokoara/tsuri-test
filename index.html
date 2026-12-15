@@ -122,7 +122,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
       <button class="btn sub" id="tTide" style="margin:0;font-size:15px">今日の潮</button><button class="btn sub" id="tMis" style="margin:0;font-size:15px">今日のお題</button>
       <button class="btn sub" id="tAch" style="margin:0;font-size:15px">称号・実績</button><button class="btn sub" id="tRank" style="margin:0;font-size:15px">ランキング</button></div>
     <p class="note" id="ver"></p>
-    <p class="note" style="margin-top:2px"><a href="tune.html" style="color:inherit">⚙ ルアー速度の調整</a><span id="tuneOn"></span></p>
+    <p class="note" style="margin-top:2px" id="tuneOn"></p>
   </div>
 </div>
 <div class="ov hide" id="tideOv"><div class="card"><h2>今日の潮(大阪湾)</h2><div id="tideBody"></div><button class="btn sub" onclick="this.closest('.ov').classList.add('hide')">閉じる</button></div></div>
@@ -138,7 +138,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.15-35';
+const VERSION='2026.12.15-36';
 /* ===== 調整用の設定(ここを変えるだけでバランス調整できる) ===== */
 const CFG={
  SAVE_GEN:'2',        /* 図鑑データの世代。全員の記録をリセットしたいときは数字を1つ上げる */
@@ -262,7 +262,7 @@ const SPECIALS=[
 const TMN={d:'昼',n:'夜',a:'いつでも'};
 /* 調整ページ(tune.html)で決めた値があれば上書き */
 try{const t=JSON.parse(localStorage.getItem('furifuri_tune')||'{}');['LURE_SINK','LURE_SLOW','LURE_MAX'].forEach(k=>{if(typeof t[k]==='number')CFG[k]=t[k]})}catch(e){}
-window.addEventListener('DOMContentLoaded',()=>{try{if(localStorage.getItem('furifuri_tune')){const e=document.getElementById('tuneOn');if(e)e.textContent='(調整した値で動作中)'}}catch(e){}});
+window.addEventListener('DOMContentLoaded',()=>{try{if(localStorage.getItem('furifuri_tune')){const e=document.getElementById('tuneOn');if(e)e.innerHTML='<a href="tune.html" style="color:inherit">⚙ 調整した値で動作中</a>'}}catch(e){}});
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 let SPOT=ls('furifuri_spot')||'b',RIG=ls('furifuri_rig')||'U',SPC=ls('furifuri_sp')||'';
 if(!SPOTS[SPOT])SPOT='b';if(!SPOTS[SPOT].rigs.includes(RIG))RIG=SPOTS[SPOT].rigs[0];
