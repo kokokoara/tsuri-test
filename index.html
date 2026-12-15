@@ -139,7 +139,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.15-39';
+const VERSION='2026.12.15-40';
 /* ===== 調整用の設定(ここを変えるだけでバランス調整できる) ===== */
 const CFG={
  SAVE_GEN:'2',        /* 図鑑データの世代。全員の記録をリセットしたいときは数字を1つ上げる */
@@ -149,6 +149,7 @@ const CFG={
  BIG_RATE:.05,        /* 特大サイズの確率 */
  NUSHI_RATE:.01,      /* ヌシの確率(魚がかかるたび。1%=平均100匹に1回) */
  NUSHI_REEL:[4,5],    /* ヌシの巻く距離(ふつうの何倍か) */
+ RARE_REEL:{4:2,5:3}, /* ★4・★5の巻く距離(倍)。かかった時は種類を隠す */
  TRAIL_CASTS:10,      /* ヌシの気配が残る投数 */
  TRAIL_NUSHI:.5,      /* 気配中にその魚がかかったときのヌシ確率 */
  TRAIL_UP:4,          /* 気配中のその魚の出やすさ(倍) */
@@ -491,12 +492,16 @@ function hook(){
  /* サビキは底から巻き上げる分、巻く距離を長めにとる */
  const D=RIG==='L'||RIG==='N'?S.D:RIG==='S'?CFG.SABIKI_DEPTH[0]+Math.random()*(CFG.SABIKI_DEPTH[1]-CFG.SABIKI_DEPTH[0]):S.dist;
  const tr=trail();const nushi=Math.random()<(tr&&tr.fish===S.fish.n?CFG.TRAIL_NUSHI:CFG.NUSHI_RATE);
- const DD=nushi?D*(CFG.NUSHI_REEL[0]+Math.random()*(CFG.NUSHI_REEL[1]-CFG.NUSHI_REEL[0])):D;
- Object.assign(S,{st:'fight',mode:'run',cut:0,jumpAt:0,jumpChk:true,D:DD,D0:DD,cnt:nushi?1:cnt,nushi,hide:nushi,ft0:now,maxR:0,spurt:false,T:30,run:false,next:now+1200+Math.random()*1500,slack:0,rate:0,turns:0});
+ const rr=!nushi&&CFG.RARE_REEL[S.fish.t]||0;
+ const DD=nushi?D*(CFG.NUSHI_REEL[0]+Math.random()*(CFG.NUSHI_REEL[1]-CFG.NUSHI_REEL[0])):rr?D*rr:D;
+ Object.assign(S,{st:'fight',mode:'run',cut:0,jumpAt:0,jumpChk:true,D:DD,D0:DD,cnt:nushi||rr?1:cnt,nushi,hide:nushi||!!rr,ft0:now,maxR:0,spurt:false,T:30,run:false,next:now+1200+Math.random()*1500,slack:0,rate:0,turns:0});
  if(nushi){
   SND.gon();setTimeout(SND.gon,300);vib([400,100,400]);
   $('flash').style.background='#000';flash(.75,700);setTimeout(()=>$('flash').style.background='#fff',1000);
   msg('ヌシの予感……\n重さが違う！',2400);
+ }else if(rr){
+  SND.gon();vib([250,80,250]);flash(.6,300);
+  msg(S.fish.t>=5?'只者じゃない……！':'大物の予感……！',2000);
  }else{SND.hook();vib(120);msg(cnt>1?'ヒット！\n'+cnt+'匹かかった！':'ヒット！',1000)}
  panel('fight');
 }
@@ -1046,7 +1051,7 @@ function update(dt,now){
   setBar(T,T>85?'#ff5a4e':T>60?'#ffd34d':'#5fe08a');
   $('dist').innerHTML=Math.max(0,S.D).toFixed(1)+'<small>m</small>';
   const arrow=S.dir<0?'魚が右へ！ ← 左に'+TX('傾けろ','ドラッグ'):'魚が左へ！ 右に'+TX('傾けろ','ドラッグ')+' →';
-  $('fmsg').textContent=(S.nushi?'【ヌシ】':'')+(S.spurt?'ラストスパート！全力で巻け！！':S.run&&S.mode==='stick'?(S.rate>2.2?'はがれてきた！そのまま全力！':'張りついてる！全力で引きはがせ！'):S.run?(hold?'耐えてる！そのまま巻け！':arrow):fs==='squid'&&S.rate>3.5?(S.hide?'やさしく一定に巻け！':'イカはやさしく一定に！'):S.slack>1?'糸がゆるんでる！巻いて！':T>85?'切れそう！ゆっくり！':S.rate>3?'高速巻き！その調子！':'ぐるぐる巻け！');
+  $('fmsg').textContent=(S.nushi?'【ヌシ】':S.hide?'【大物】':'')+(S.spurt?'ラストスパート！全力で巻け！！':S.run&&S.mode==='stick'?(S.rate>2.2?'はがれてきた！そのまま全力！':'張りついてる！全力で引きはがせ！'):S.run?(hold?'耐えてる！そのまま巻け！':arrow):fs==='squid'&&S.rate>3.5?(S.hide?'やさしく一定に巻け！':'イカはやさしく一定に！'):S.slack>1?'糸がゆるんでる！巻いて！':T>85?'切れそう！ゆっくり！':S.rate>3?'高速巻き！その調子！':'ぐるぐる巻け！');
   $('fmsg').style.color=S.spurt?'#ffd34d':S.run&&S.mode==='stick'?'#ffd34d':S.run?(hold?'#5fe08a':'#ff8a80'):fs==='squid'&&S.rate>3.5?'#ff8a80':T>85?'#ff8a80':'#fff';
   if(S.T>=100)lost('ブチッ！\n糸が切れた…',SND.snap);
   else if(S.slack>2.5)lost('糸がゆるんで\n外れた…');
