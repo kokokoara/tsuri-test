@@ -141,7 +141,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.15-41';
+const VERSION='2026.12.15-42';
 /* ===== 調整用の設定(ここを変えるだけでバランス調整できる) ===== */
 const CFG={
  SAVE_GEN:'2',        /* 図鑑データの世代。全員の記録をリセットしたいときは数字を1つ上げる */
@@ -151,6 +151,7 @@ const CFG={
  BIG_RATE:.05,        /* 特大サイズの確率 */
  NUSHI_RATE:.01,      /* ヌシの確率(魚がかかるたび。1%=平均100匹に1回) */
  NUSHI_REEL:[4,5],    /* ヌシの巻く距離(ふつうの何倍か) */
+ SQUID:{REEL:1.3,GOOD:[1,3.2],TOO_FAST:3.6,JET_GAP:[2200,4000],JET_LEN:900,JET_PULL:1.8,CUT:1}, /* イカ:巻く距離(倍)・ちょうどいい速さ・速すぎ・ジェットの間隔と長さ・引き込み・身切れまでの秒 */
  RARE_REEL:{4:2,5:3}, /* ★4・★5の巻く距離(倍)。かかった時は種類を隠す */
  TRAIL_CASTS:10,      /* ヌシの気配が残る投数 */
  TRAIL_NUSHI:.5,      /* 気配中にその魚がかかったときのヌシ確率 */
@@ -495,8 +496,9 @@ function hook(){
  const D=RIG==='L'||RIG==='N'?S.D:RIG==='S'?CFG.SABIKI_DEPTH[0]+Math.random()*(CFG.SABIKI_DEPTH[1]-CFG.SABIKI_DEPTH[0]):S.dist;
  const tr=trail();const nushi=Math.random()<(tr&&tr.fish===S.fish.n?CFG.TRAIL_NUSHI:CFG.NUSHI_RATE);
  const rr=!nushi&&CFG.RARE_REEL[S.fish.t]||0;
- const DD=nushi?D*(CFG.NUSHI_REEL[0]+Math.random()*(CFG.NUSHI_REEL[1]-CFG.NUSHI_REEL[0])):rr?D*rr:D;
- Object.assign(S,{st:'fight',mode:'run',cut:0,jumpAt:0,jumpChk:true,D:DD,D0:DD,cnt:nushi||rr?1:cnt,nushi,hide:nushi||!!rr,ft0:now,maxR:0,spurt:false,T:30,run:false,next:now+1200+Math.random()*1500,slack:0,rate:0,turns:0});
+ const sq=S.fish.fs==='squid';
+ const DD=(sq?CFG.SQUID.REEL:1)*(nushi?D*(CFG.NUSHI_REEL[0]+Math.random()*(CFG.NUSHI_REEL[1]-CFG.NUSHI_REEL[0])):rr?D*rr:D);
+ Object.assign(S,{st:'fight',mode:'run',cut:0,jumpAt:0,jumpChk:true,D:DD,D0:DD,cnt:nushi||rr?1:cnt,nushi,hide:nushi||!!rr,jet:0,nextJet:now+1800+Math.random()*1500,ink:[],ft0:now,maxR:0,spurt:false,T:30,run:false,next:now+1200+Math.random()*1500,slack:0,rate:0,turns:0});
  if(nushi){
   SND.gon();setTimeout(SND.gon,300);vib([400,100,400]);
   $('flash').style.background='#000';flash(.75,700);setTimeout(()=>$('flash').style.background='#fff',1000);
@@ -504,6 +506,8 @@ function hook(){
  }else if(rr){
   SND.gon();vib([250,80,250]);flash(.6,300);
   msg(S.fish.t>=5?'只者じゃない……！':'大物の予感……！',2000);
+ }else if(sq){
+  tone(110,.35,'sine',.5,60);tone(70,.45,'sine',.4,null,.1);vib([300,60,120]);msg('ズシッ……',1400);
  }else{SND.hook();vib(120);msg(cnt>1?'ヒット！\n'+cnt+'匹かかった！':'ヒット！',1000)}
  panel('fight');
 }
@@ -519,6 +523,7 @@ function lost(t,snd){
 }
 function recover(t){S.st='miss';panel('hint');msg(t);hint('');setTimeout(()=>{if(S.st==='miss')ready()},1400)}
 function caught(){
+ if(S.fish&&S.fish.fs==='squid')inkSplash();
  const f=S.fish,n=S.cnt||1;S.st='result';panel('hint');msg('');
  const ftime=((performance.now()-(S.ft0||performance.now()))/1000).toFixed(1),fmax=(S.maxR||0).toFixed(1);
  noise(.5,.5,1800);tone(180,.3,'sine',.25,90);SHAKE=performance.now()+350;vib(120);
@@ -1017,6 +1022,7 @@ function update(dt,now){
   /* ラストスパート:残り5mで魚が見え、もう暴れない */
   if(!S.spurt&&S.D<=5&&!S.run){S.spurt=true;S.next=now+9e9;msg('ラストスパート！',900);tone(660,.1,'triangle',.2);tone(990,.15,'triangle',.2,null,.1);vib(80)}
   const fs=f.fs||'run';
+  if(fs==='squid'){squidFight(now,dt,str);return}
   if(now>S.next){
    if(str<.9||fs==='squid'){S.run=false;S.next=now+9e9}
    else{S.run=!S.run;
@@ -1047,20 +1053,63 @@ function update(dt,now){
   if(!S.run&&S.rate<.15)S.slack+=dt;else if(!S.run)S.slack=Math.max(0,S.slack-dt*2);
   /* ジャンプの瞬間に糸がゆるんでいるとフックが外れる */
   if(fs==='jump'&&!S.jumpChk&&now-S.jumpAt>350){S.jumpChk=true;if(S.T<22){lost('ジャンプで外れた…\n糸をゆるめないで');return}}
-  /* イカは速く巻きすぎると身切れする */
-  if(fs==='squid'){if(S.rate>4.2)S.cut+=dt;else S.cut=Math.max(0,S.cut-dt);if(S.cut>.8){lost(S.hide?'身切れ…\n速く巻きすぎた':'身切れ…\nイカは速く巻きすぎると外れる');return}}
   const T=Math.min(100,S.T);
   setBar(T,T>85?'#ff5a4e':T>60?'#ffd34d':'#5fe08a');
   $('dist').innerHTML=Math.max(0,S.D).toFixed(1)+'<small>m</small>';
   const arrow=S.dir<0?'魚が右へ！ ← 左に'+TX('傾けろ','ドラッグ'):'魚が左へ！ 右に'+TX('傾けろ','ドラッグ')+' →';
-  $('fmsg').textContent=(S.nushi?'【ヌシ】':S.hide?'【大物】':'')+(S.spurt?'ラストスパート！全力で巻け！！':S.run&&S.mode==='stick'?(S.rate>2.2?'はがれてきた！そのまま全力！':'張りついてる！全力で引きはがせ！'):S.run?(hold?'耐えてる！そのまま巻け！':arrow):fs==='squid'&&S.rate>3.5?(S.hide?'やさしく一定に巻け！':'イカはやさしく一定に！'):S.slack>1?'糸がゆるんでる！巻いて！':T>85?'切れそう！ゆっくり！':S.rate>3?'高速巻き！その調子！':'ぐるぐる巻け！');
-  $('fmsg').style.color=S.spurt?'#ffd34d':S.run&&S.mode==='stick'?'#ffd34d':S.run?(hold?'#5fe08a':'#ff8a80'):fs==='squid'&&S.rate>3.5?'#ff8a80':T>85?'#ff8a80':'#fff';
+  $('fmsg').textContent=(S.nushi?'【ヌシ】':S.hide?'【大物】':'')+(S.spurt?'ラストスパート！全力で巻け！！':S.run&&S.mode==='stick'?(S.rate>2.2?'はがれてきた！そのまま全力！':'張りついてる！全力で引きはがせ！'):S.run?(hold?'耐えてる！そのまま巻け！':arrow):S.slack>1?'糸がゆるんでる！巻いて！':T>85?'切れそう！ゆっくり！':S.rate>3?'高速巻き！その調子！':'ぐるぐる巻け！');
+  $('fmsg').style.color=S.spurt?'#ffd34d':S.run&&S.mode==='stick'?'#ffd34d':S.run?(hold?'#5fe08a':'#ff8a80'):T>85?'#ff8a80':'#fff';
   if(S.T>=100)lost('ブチッ！\n糸が切れた…',SND.snap);
   else if(S.slack>2.5)lost('糸がゆるんで\n外れた…');
   else if(S.D<=0)caught();
  }
 }
 
+/* ---------- 横に走らず、ジェット噴射でまっすぐ引き込む相手(イカ) ----------
+   ・引き込み中に巻くと身切れしやすい → 手を止める
+   ・ふだんは「ちょうどいい速さ」で一定に。速すぎると身切れ、止まると外れる */
+function squidFight(now,dt,str){
+ const Q=CFG.SQUID,per=2.2/(.7+str*.1)/Q.REEL*(RIG==='S'?CFG.SABIKI_REEL:1);
+ S.run=false;
+ if(!S.spurt&&!S.jet&&now>S.nextJet){S.jet=now+Q.JET_LEN;SND.run();vib(150);noise(.35,.25,400);
+  for(let i=0;i<10;i++)S.ink.push({t:now+i*40,a:Math.random()*7,r:.5+Math.random()})}
+ const jetting=S.jet&&now<S.jet;
+ if(S.jet&&now>=S.jet){S.jet=0;S.nextJet=now+Q.JET_GAP[0]+Math.random()*(Q.JET_GAP[1]-Q.JET_GAP[0])}
+ let target;
+ if(jetting){
+  S.D+=dt*(Q.JET_PULL+str*1.2);
+  if(S.rate>.6)S.cut+=dt*(.5+S.rate*.3);else S.cut=Math.max(0,S.cut-dt*.5);
+  target=50+str*6+S.rate*14;S.slack=0;
+ }else{
+  S.D-=S.rate*per*dt;
+  if(S.rate>Q.TOO_FAST)S.cut+=dt;else S.cut=Math.max(0,S.cut-dt*.7);
+  if(S.rate<.15&&!S.spurt)S.slack+=dt;else S.slack=Math.max(0,S.slack-dt*2);
+  target=10+S.rate*12;
+ }
+ S.D=Math.min(S.D,S.D0+15);
+ S.T+=(target-S.T)*Math.min(1,dt*2.5);
+ /* バーは「巻く速さ」。緑がちょうどいい幅 */
+ const M=6,g0=Q.GOOD[0]/M*100,g1=Q.GOOD[1]/M*100,ff=Q.TOO_FAST/M*100;
+ $('blab').textContent='巻く速さ';
+ $('barbox').style.background='linear-gradient(90deg,rgba(255,255,255,.15) '+g0+'%,rgba(95,224,138,.45) '+g0+'% '+g1+'%,rgba(255,211,77,.35) '+g1+'% '+ff+'%,rgba(255,90,78,.35) '+ff+'%)';
+ $('zlab').innerHTML='<b style="left:'+(g0+g1)/2+'%">ちょうどいい</b><b style="left:'+(ff+100)/2+'%">強すぎ</b>';
+ setBar(S.rate/M*100,jetting?'#ff8a80':S.rate>Q.TOO_FAST?'#ff5a4e':S.rate>=Q.GOOD[0]&&S.rate<=Q.GOOD[1]?'#5fe08a':'#fff');
+ $('dist').innerHTML=Math.max(0,S.D).toFixed(1)+'<small>m</small>';
+ const pre=S.nushi?'【ヌシ】':S.hide?'【大物】':'';
+ const m=S.spurt?'ラストスパート！やさしく巻き上げろ！':jetting?'引き込まれる！巻くのを止めろ！':S.rate>Q.TOO_FAST?'強すぎ！やさしく一定に巻け':S.slack>1?'糸がゆるんでる！巻いて！':S.rate>=Q.GOOD[0]&&S.rate<=Q.GOOD[1]?'いい感じ…そのまま一定に':'グイッ…グイッ…やさしく一定に巻け';
+ $('fmsg').textContent=pre+m;
+ $('fmsg').style.color=jetting||S.rate>Q.TOO_FAST?'#ff8a80':S.spurt?'#ffd34d':S.rate>=Q.GOOD[0]&&S.rate<=Q.GOOD[1]?'#5fe08a':'#fff';
+ if(S.cut>Q.CUT)lost('身切れ…\n強く巻きすぎた');
+ else if(S.slack>2.5)lost('糸がゆるんで\n外れた…');
+ else if(S.D<=0)caught();
+}
+/* 墨がかかる演出 */
+function inkSplash(){
+ const d=document.createElement('div');let b='';
+ for(let i=0;i<9;i++){const x=10+Math.random()*80,y=10+Math.random()*70,r=12+Math.random()*22;b+='radial-gradient(circle at '+x+'% '+y+'%,rgba(12,10,18,.92) 0 '+r*.55+'%,rgba(12,10,18,0) '+r+'%),'}
+ d.style.cssText='position:fixed;inset:0;z-index:9;pointer-events:none;transition:opacity 1.2s ease-in .5s;background:'+b.slice(0,-1);
+ document.body.appendChild(d);noise(.25,.4,800);requestAnimationFrame(()=>requestAnimationFrame(()=>{d.style.opacity='0'}));setTimeout(()=>d.remove(),2000);
+}
 /* ---------- draw ---------- */
 const HY=()=>H*.34;
 function posOf(d){const t=Math.max(0,Math.min(1,d/55)),hy=HY();return{x:W*.5+Math.sin(d*.3)*W*.06,y:hy+8+(H-hy-22)*(1-t)**1.6,s:3+11*(1-t)**1.2}}
@@ -1148,6 +1197,9 @@ function draw(now){
    ctx.beginPath();ctx.ellipse(0,0,fl,P2.s*1.1,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(fl*.9,0);ctx.lineTo(fl*1.5,-P2.s*1.1);ctx.lineTo(fl*1.5,P2.s*1.1);ctx.fill();
    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-fl*.6,-P2.s*.2,P2.s*.3,0,7);ctx.fill();ctx.restore();
    ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(fx,fy+P2.s*.6,fl*1.4,P2.s*.6,0,0,7);ctx.stroke()}
+  if(S.ink&&S.ink.length){S.ink=S.ink.filter(k=>now-k.t<1600);for(const k of S.ink){const age=(now-k.t)/1600;if(age<0)continue;
+   ctx.fillStyle='rgba(15,12,25,'+(.5*(1-age))+')';ctx.beginPath();ctx.arc(fx+Math.cos(k.a)*P2.s*3*age*k.r,fy+P2.s*1.2+Math.sin(k.a)*P2.s*1.2*age*k.r,P2.s*(.8+age*2.2)*k.r,0,7);ctx.fill()}}
+  if(S.jet&&now<S.jet){ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2;const r=((now/250)%1);ctx.beginPath();ctx.ellipse(fx,fy+P2.s*1.4,fl*(1.1+r*.8),P2.s*(.9+r*.6),0,0,7);ctx.stroke()}
   if(S.run){ctx.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<6;i++){const a=now/80+i;ctx.beginPath();ctx.arc(fx+Math.cos(a)*P2.s*2.2,fy-Math.abs(Math.sin(a*1.3))*P2.s*2,P2.s*.35,0,7);ctx.fill()}}
   if(S.fish.fs==='jump'&&now-S.jumpAt<700){const k=(now-S.jumpAt)/700,jy=fy-Math.sin(Math.PI*k)*H*.16;ctx.save();ctx.translate(fx,jy);ctx.rotate((k-.5)*1.2*S.dir);ctx.fillStyle=S.fish.c;ctx.beginPath();ctx.ellipse(0,0,fl*1.2,P2.s*1.3,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(fl*1.1,0);ctx.lineTo(fl*1.7,-P2.s*1.3);ctx.lineTo(fl*1.7,P2.s*1.3);ctx.fill();ctx.restore();ctx.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(fx+Math.cos(i)*fl*1.5*k,fy-Math.abs(Math.sin(i*1.7))*P2.s*3*(1-k),P2.s*.4,0,7);ctx.fill()}}
   if(S.run&&S.mode==='stick'){ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=2;for(let i=0;i<3;i++){const r=((now/400+i/3)%1);ctx.beginPath();ctx.ellipse(fx,fy+P2.s,fl*(1+r*1.5),P2.s*(.5+r),0,0,7);ctx.stroke()}}
