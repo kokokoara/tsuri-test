@@ -69,7 +69,7 @@ a{color:#9fd4ff}
 
 <script>
 const $=id=>document.getElementById(id);
-const DEF={LURE_SINK:.3,LURE_SLOW:2.6,LURE_MAX:5.5},SCALE=10;
+const DEF={LURE_SINK:.7,LURE_SLOW:2.3,LURE_MAX:4.9},SCALE=10;
 let saved={};try{saved=JSON.parse(localStorage.getItem('furifuri_tune')||'{}')}catch(e){}
 let V={...DEF,...saved};
 const sl=[['s0','o0','LURE_SINK'],['s1','o1','LURE_SLOW'],['s2','o2','LURE_MAX']];
@@ -87,7 +87,7 @@ function render(){
  const isSaved=Object.keys(saved).length>0;
  $('now').innerHTML='いまの設定:沈む <code>'+V.LURE_SINK.toFixed(1)+'</code> ゆっくり <code>〜'+V.LURE_SLOW.toFixed(1)+'</code> 速巻き <code>〜'+V.LURE_MAX.toFixed(1)+'</code><br>'+
   (cur?(isSaved?'✅ この値がゲームに反映されています':'標準の値です'):'⚠ まだゲームに反映していません')+
-  '<br><span class="hint">標準:沈む 0.3/ゆっくり 〜2.6/速巻き 〜5.5</span>';
+  '<br><span class="hint">標準:沈む 0.7/ゆっくり 〜2.3/速巻き 〜4.9</span>';
 }
 sl.forEach(([s,o,k])=>$(s).addEventListener('input',()=>{V[k]=+(+$(s).value).toFixed(1);fixOrder(k);render()}));
 $('save').onclick=()=>{saved={...V};localStorage.setItem('furifuri_tune',JSON.stringify(saved));render();toast('ゲームに反映しました')};
