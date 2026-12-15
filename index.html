@@ -37,6 +37,8 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 #dist small{display:block;font-size:12px;font-weight:700;opacity:.8}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
 .ov{position:fixed;inset:0;background:rgba(5,30,50,.88);display:flex;align-items:center;justify-content:center;padding:20px;z-index:5}
+.xwrap{position:sticky;top:-10px;height:0;z-index:3;text-align:right}
+.xbtn{width:42px;height:42px;border-radius:50%;border:0;background:#0b3e63;color:#fff;font-size:24px;line-height:42px;padding:0;margin:-12px -12px 0 0;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .card{background:#fff;color:#0b3e63;border-radius:20px;padding:22px;width:100%;max-width:380px;text-align:center;max-height:88vh;overflow:auto}
 .card h1{font-size:30px;margin:0 0 4px;line-height:1.15}
 .card h2{font-size:24px;margin:4px 0}
@@ -139,7 +141,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.15-40';
+const VERSION='2026.12.15-41';
 /* ===== 調整用の設定(ここを変えるだけでバランス調整できる) ===== */
 const CFG={
  SAVE_GEN:'2',        /* 図鑑データの世代。全員の記録をリセットしたいときは数字を1つ上げる */
@@ -1197,6 +1199,14 @@ function renderCtrl(){
 }
 document.querySelectorAll('#ctrlSel [data-c]').forEach(b=>b.onclick=()=>{CTRL=b.dataset.c;try{localStorage.setItem('furifuri_ctrl',CTRL)}catch(e){}renderCtrl()});
 renderCtrl();
+/* 画面の右上の×、または外側(暗いところ)をタップで閉じる */
+['zukan','rank','achOv','misOv','tideOv'].forEach(id=>{
+ const ov=$(id),card=ov.querySelector('.card');
+ const close=()=>{const own=ov.querySelector('#zkClose,#rkClose');if(own)own.click();else ov.classList.add('hide')};
+ const w=document.createElement('div');w.className='xwrap';w.innerHTML='<button class="xbtn" aria-label="閉じる">×</button>';
+ card.prepend(w);w.firstChild.onclick=close;
+ ov.addEventListener('click',e=>{if(e.target===ov)close()});
+});
 showHud();renderTitle();calcPeriod();showMis();setInterval(calcPeriod,20000);
 
 /* ---------- 新しい版の自動チェック ---------- */
