@@ -86,7 +86,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 <body>
 <div id="app">
   <canvas id="cv"></canvas>
-  <div id="hud"><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip" id="spotBtn">防波堤</button><span class="chip" id="timeChip">昼</span></div><div style="display:flex;gap:6px;flex:none"><button class="chip" id="rkBtn" style="background:#e4eef5;color:#0b3e63">ランキング</button><button class="chip" id="zkBtn">図鑑</button></div></div>
+  <div id="hud"><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip" id="spotBtn">防波堤</button><button class="chip" id="timeChip">昼</button><button class="chip" id="misBtn" style="color:#3a2a00;background:#ffd34d">お題 0/3</button></div><div style="display:flex;gap:6px;flex:none"><button class="chip" id="rkBtn" style="background:#e4eef5;color:#0b3e63">ランキング</button><button class="chip" id="zkBtn">図鑑</button></div></div>
   <div id="msg"></div>
   <div id="panel">
     <div id="reelUI" class="hide">
@@ -118,21 +118,26 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
     <p class="note">ストラップを付けるか、しっかり握って遊んでください</p>
     <div id="tLogin" style="margin-top:6px"></div>
     <button class="btn" id="start">釣りを始める</button>
-    <button class="btn sub" id="tRank">みんなのランキング</button>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px">
+      <button class="btn sub" id="tTide" style="margin:0;font-size:15px">今日の潮</button><button class="btn sub" id="tMis" style="margin:0;font-size:15px">今日のお題</button>
+      <button class="btn sub" id="tAch" style="margin:0;font-size:15px">称号・実績</button><button class="btn sub" id="tRank" style="margin:0;font-size:15px">ランキング</button></div>
     <p class="note" id="ver"></p>
   </div>
 </div>
+<div class="ov hide" id="tideOv"><div class="card"><h2>今日の潮(大阪湾)</h2><div id="tideBody"></div><button class="btn sub" onclick="this.closest('.ov').classList.add('hide')">閉じる</button></div></div>
+<div class="ov hide" id="misOv"><div class="card"><h2>今日のお題</h2><div id="misBody"></div><button class="btn sub" onclick="this.closest('.ov').classList.add('hide')">閉じる</button></div></div>
+<div class="ov hide" id="achOv"><div class="card"><h2>称号・実績</h2><div id="achBody"></div><button class="btn sub" onclick="this.closest('.ov').classList.add('hide')">閉じる</button></div></div>
 <div id="quick" class="hide"><div class="qcard"><div id="qpic"></div><div id="qtxt"></div></div></div>
 <div class="ov hide" id="pickOv"><div class="card"><h2 id="pickHead">釣り場をえらぶ</h2><div id="pickList"></div></div></div>
 <div class="ov hide" id="result"><div class="card" id="resCard"></div></div>
-<div class="ov hide" id="zukan"><div class="card"><h2 id="zkHead">釣り図鑑</h2><div class="zk" id="zkList"></div><button class="btn" id="rkOpen">みんなのランキング</button><button class="btn sub" id="zkClose">閉じる</button></div></div>
+<div class="ov hide" id="zukan"><div class="card"><h2 id="zkHead">釣り図鑑</h2><div class="zk" id="zkList"></div><button class="btn" id="rkOpen">みんなのランキング</button><button class="btn sub" id="zkAch">称号・実績</button><button class="btn sub" id="zkClose">閉じる</button></div></div>
 <div class="ov hide" id="rank"><div class="card"><h2>みんなのランキング</h2><div id="rkMe"></div>
 <div class="tabs"><button data-t="zk" class="on">図鑑</button><button data-t="nu">ヌシ</button><button data-t="fi">魚ごと</button></div>
 <div class="rk" id="rkList"></div><button class="btn sub" id="rkClose">閉じる</button></div></div>
 
 <script>
 {
-const VERSION='2026.12.15-32';
+const VERSION='2026.12.15-33';
 /* ===== 調整用の設定(ここを変えるだけでバランス調整できる) ===== */
 const CFG={
  SAVE_GEN:'2',        /* 図鑑データの世代。全員の記録をリセットしたいときは数字を1つ上げる */
@@ -263,7 +268,7 @@ addEventListener('resize',resize);resize();
 
 /* ---------- save ---------- */
 /* データの世代が変わったら、手元の図鑑をリセットして新しく始める */
-if(ls('furifuri_gen')!==CFG.SAVE_GEN){ls('furifuri_zk','{}');ls('furifuri_trail','null');ls('furifuri_gen',CFG.SAVE_GEN)}
+if(ls('furifuri_gen')!==CFG.SAVE_GEN){['zk','stats','ach'].forEach(k=>ls('furifuri_'+k,'{}'));['trail','mis'].forEach(k=>ls('furifuri_'+k,'null'));ls('furifuri_bait','0');ls('furifuri_title','');ls('furifuri_gen',CFG.SAVE_GEN)}
 let ZK={};try{ZK=JSON.parse(ls('furifuri_zk')||'{}')}catch(e){}
 const found=()=>FISH.filter(f=>ZK[f.n]).length;
 const spOK=sp=>found()>=sp.need;
@@ -281,7 +286,8 @@ function calcPeriod(){
  else if(mins>sr+60&&mins<ss-60){k='hiru';next='夕マヅメ '+hm(ss-60)+'〜'}
  else{k='yoru';next='朝マヅメ '+hm(sr-60)+'〜'}
  const old=PER.k;PER={k,bonus:k==='asa'||k==='yu',name:{asa:'朝マヅメ',hiru:'昼',yu:'夕マヅメ',yoru:'夜'}[k]};
- $('timeChip').textContent=PER.bonus?PER.name+' ボーナス中！':PER.name+'('+next+')';
+ TIDE=tideOf(new Date());
+ $('timeChip').textContent=(PER.bonus?PER.name+' ボーナス中！':PER.name+'('+next+')')+' ・'+tideLabel();
  $('timeChip').style.background=PER.bonus?'#e0483d':'';
  if(old!==k&&S.st!=='title'&&PER.bonus)msg(PER.name+'突入！\n入れ食いタイム',2200);
 }
@@ -371,11 +377,12 @@ function cast(peak){
  SND.whoosh();msg('');hint('');
 }
 function land(now){
+ if(bait()>0){setBait(bait()-1);S.bait=true;setTimeout(()=>msg('特製エサ 残り'+bait()+'投',1100),1500)}
  const p=posOf(S.dist);ripples.push({x:p.x,y:p.y,t:now,s:p.s});
  SND.splash();S.grace=now+1300;S.nibs=[];
  const tr=trail();if(tr){tr.left--;ls('furifuri_trail',JSON.stringify(tr));setTimeout(()=>msg(tr.fish+'のヌシの気配…\n(あと'+tr.left+'投)',1600),1400)}
  if(RIG==='U'){
-  S.st='waiting';S.biteAt=PER.bonus?now+1400+Math.random()*1800:now+2500+Math.random()*5500;
+  S.st='waiting';S.biteAt=now+(PER.bonus?1400+Math.random()*1800:2500+Math.random()*5500)/tideBoost(TIDE,nowH());
   S.nibs=nibPattern(S.grace,S.biteAt,PER.bonus?2:5);
   msg(S.dist.toFixed(1)+'m 飛んだ！',1300);
   hint('ウキが沈んで画面が光ったら、手首を返して合わせる！小さくツンツンするのはまだ早い');
@@ -416,6 +423,8 @@ function pickFish(lp){
   if(f.tm==='n'&&PER.k==='hiru')w*=.03;
   if(f.tm==='d'&&PER.k==='yoru')w*=.03;
   if(PER.bonus&&f.t>=3)w*=CFG.MAZUME_RARE_UP;
+  if(f.t>=3)w*=1+Math.max(0,tideBoost(TIDE,nowH())-1);   /* 潮がよく動くと大物も出やすい */
+  if(S.bait&&(!ZK[f.n]||f.t>=3))w*=2;                  /* 特製エサ */
   if(RIG==='L'&&lp&&f.lp&&f.lp!==lp)w*=.3;
   if(sp&&f.n===sp.fish)w*=CFG.SPECIAL_UP;
   if(f.sea)w*=f.sea===curSea()?CFG.SEASON_UP:CFG.SEASON_DOWN;                 /* 旬 */
@@ -478,6 +487,8 @@ function caught(){
  ZK[f.n]=rec;ls('furifuri_zk',JSON.stringify(ZK));
  LAST=LAST.n===f.n?{n:f.n,k:LAST.k+1}:{n:f.n,k:1};
  const unlocked=SPECIALS.filter(s=>before<s.need&&found()>=s.need);
+ const AF=afterCatch(f,n,size,big,nushi);
+ announce(AF.fin.map(x=>'お題クリア！\n'+x).concat(AF.ach.map(a=>'称号獲得！\n【'+a.t+'】')));
  showHud();sync('sync');
  /* 登録済みの★1はテンポよく */
  if(f.t===1&&!first&&!big&&!nushi&&!unlocked.length){
@@ -620,7 +631,7 @@ async function doLogin(v){
 function renderTitle(){
  const t=$('tLogin');if(!t)return;
  if(PNAME&&!t.dataset.edit){
-  t.innerHTML='<p style="font-weight:800;font-size:18px;margin:4px 0">'+esc(PNAME)+'さん、おかえり！</p><button id="tChg" style="border:0;background:none;color:#1673a8;text-decoration:underline;font-size:13px">ほかの名前で遊ぶ</button>';
+  t.innerHTML=(myTitle()?'<p style="margin:4px 0 0;color:#c98a00;font-weight:800">【'+myTitle()+'】</p>':'')+'<p style="font-weight:800;font-size:18px;margin:4px 0">'+esc(PNAME)+'さん、おかえり！</p><button id="tChg" style="border:0;background:none;color:#1673a8;text-decoration:underline;font-size:13px">ほかの名前で遊ぶ</button>';
   $('tChg').onclick=()=>{t.dataset.edit='1';renderTitle()};
  }else{
   t.innerHTML='<div class="nm"><input id="tName" maxlength="10" placeholder="ニックネーム(本名はさけてね)"></div><p class="note" style="margin:4px 0">ニックネームを入れると、記録がランキングにのり、別のスマホでも続きから遊べます(入れなくても遊べます)</p>';
@@ -687,6 +698,189 @@ reel.addEventListener('pointermove',e=>{
 });
 const up=()=>{lastA=null};reel.addEventListener('pointerup',up);reel.addEventListener('pointercancel',up);
 
+/* ==================== 今日の潮(大阪湾) ==================== */
+/* 月齢から潮名と満潮・干潮の目安を計算する。大阪港の潮汐表に合わせて、月の南中から約6時間45分後を満潮としている */
+const TIDE_LAG=6.75,TIDE_PERIOD=12.4206;
+const TIDE_K={'大潮':1,'中潮':.8,'小潮':.5,'長潮':.35,'若潮':.45};
+const KYU=['大潮','大潮','大潮','中潮','中潮','中潮','小潮','小潮','小潮','長潮','若潮','中潮','中潮','大潮','大潮','大潮','大潮','中潮','中潮','中潮','小潮','小潮','小潮','長潮','若潮','中潮','中潮','中潮','中潮','大潮'];
+function moonAge(d){const ref=Date.UTC(2000,0,6,18,14);return (((d-ref)/864e5)%29.530589+29.530589)%29.530589}
+function tideOf(day){
+ const noon=new Date(day.getFullYear(),day.getMonth(),day.getDate(),12);
+ const age=moonAge(noon.getTime()),name=KYU[Math.min(29,Math.floor(age))];
+ const h1=((12+age*.8412+TIDE_LAG)%24+24)%24;
+ const highs=[h1-TIDE_PERIOD*2,h1-TIDE_PERIOD,h1,h1+TIDE_PERIOD,h1+TIDE_PERIOD*2].filter(h=>h>=0&&h<24).sort((a,b)=>a-b);
+ const lows=[h1-TIDE_PERIOD*2.5,h1-TIDE_PERIOD*1.5,h1-TIDE_PERIOD*.5,h1+TIDE_PERIOD*.5,h1+TIDE_PERIOD*1.5].filter(h=>h>=0&&h<24).sort((a,b)=>a-b);
+ return{age,name,k:TIDE_K[name],h1,highs,lows};
+}
+/* その時刻の潮の動き(0=潮止まり〜1=一番よく動く)と、上げ/下げ */
+function tideFlow(T,h){const ph=2*Math.PI*(h-T.h1)/TIDE_PERIOD;return{flow:Math.abs(Math.sin(ph)),rising:-Math.sin(ph)>0,level:Math.cos(ph)}}
+/* 釣れやすさ(0.55〜1.45倍)。潮がよく動き、潮が大きいほど釣れる */
+function tideBoost(T,h){return .55+.9*tideFlow(T,h).flow*T.k}
+const nowH=()=>{const d=new Date();return d.getHours()+d.getMinutes()/60};
+let TIDE=tideOf(new Date());
+function tideNow(){return tideFlow(TIDE,nowH())}
+function tideStars(T,h){const b=tideBoost(T,h);return b>1.25?5:b>1.05?4:b>.85?3:b>.7?2:1}
+function tideLabel(){const f=tideNow();return TIDE.name+'・'+(f.flow<.25?'潮止まり':f.rising?'上げ潮':'下げ潮')}
+/* おすすめの時間帯:潮がよく動く時間(上げ・下げの中ごろ)。マヅメと重なるとゴールデンタイム */
+function tideWindows(T){
+ const w=[];for(let h=0;h<24;h+=.25){const b=tideBoost(T,h);if(b>=.55+.9*.7*T.k&&T.k>=.5)w.push(h)}
+ const out=[];w.forEach(h=>{const l=out[out.length-1];if(l&&h-l[1]<=.3)l[1]=h+.25;else out.push([h,h+.25])});
+ return out.filter(x=>x[1]-x[0]>=.75);
+}
+function mazumeWindows(){const {sr,ss}=sunTimes(new Date());return[[(sr-60)/60,(sr+60)/60],[(ss-60)/60,(ss+60)/60]]}
+function overlap(a,b){return Math.max(0,Math.min(a[1],b[1])-Math.max(a[0],b[0]))}
+function openTide(){
+ TIDE=tideOf(new Date());
+ const W=320,H=150,px=h=>8+h/24*(W-16),py=l=>78-l*48*(.5+TIDE.k*.5);
+ let path='';for(let h=0;h<=24;h+=.25){path+=(h?'L':'M')+px(h).toFixed(1)+' '+py(tideFlow(TIDE,h).level).toFixed(1)}
+ const tw=tideWindows(TIDE),mz=mazumeWindows();
+ const rects=tw.map(x=>'<rect x="'+px(x[0])+'" y="20" width="'+(px(x[1])-px(x[0]))+'" height="110" fill="#5fe08a" opacity=".25"/>').join('')+
+  mz.map(x=>'<rect x="'+px(x[0])+'" y="20" width="'+(px(x[1])-px(x[0]))+'" height="110" fill="#f5a700" opacity=".22"/>').join('');
+ const marks=TIDE.highs.map(h=>'<text x="'+px(h)+'" y="'+(py(1)-6)+'" font-size="10" text-anchor="middle" fill="#1673a8">満'+hm(h*60)+'</text>').join('')+
+  TIDE.lows.map(h=>'<text x="'+px(h)+'" y="'+(py(-1)+14)+'" font-size="10" text-anchor="middle" fill="#7a5a2a">干'+hm(h*60)+'</text>').join('');
+ const n=nowH(),ticks=[0,6,12,18,24].map(h=>'<text x="'+px(h)+'" y="146" font-size="9" text-anchor="middle" fill="#6a7a88">'+h+'時</text>').join('');
+ const svg='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="background:#eef6fb;border-radius:12px">'+rects+'<path d="'+path+'" fill="none" stroke="#1673a8" stroke-width="2.5"/>'+marks+
+  '<line x1="'+px(n)+'" y1="18" x2="'+px(n)+'" y2="132" stroke="#e0483d" stroke-width="2"/><text x="'+px(n)+'" y="14" font-size="10" text-anchor="middle" fill="#e0483d">いま</text>'+ticks+'</svg>';
+ const gold=[];tw.forEach(x=>mz.forEach(m=>{const a=Math.max(x[0],m[0]),b=Math.min(x[1],m[1]);if(b-a>=.25)gold.push([a,b])}));
+ const f=tideNow();
+ $('tideBody').innerHTML=
+  '<p style="font-size:22px;font-weight:900;margin:2px 0">'+TIDE.name+'</p><p class="note">月齢 '+TIDE.age.toFixed(1)+' ・ 潮の大きさ '+'■'.repeat(Math.round(TIDE.k*5))+'□'.repeat(5-Math.round(TIDE.k*5))+'</p>'+svg+
+  '<p style="text-align:left;font-size:13px;margin:8px 0 2px"><span style="color:#1a9a50">■</span> 潮がよく動く時間 <span style="color:#c98a00">■</span> マヅメ</p>'+
+  '<div style="text-align:left;font-size:15px;margin-top:8px">'+
+  '<p><b>満潮</b> '+TIDE.highs.map(h=>hm(h*60)).join(' / ')+'<br><b>干潮</b> '+TIDE.lows.map(h=>hm(h*60)).join(' / ')+'</p>'+
+  '<p><b>おすすめの時間</b><br>'+(tw.length?tw.map(x=>hm(x[0]*60)+'〜'+hm(Math.min(24,x[1])*60)).join('、'):'今日は潮の動きが小さめ。数より大物狙いの日')+'</p>'+
+  (gold.length?'<p style="background:#fff1c2;border-radius:10px;padding:6px 10px"><b>ゴールデンタイム</b>(潮×マヅメ)<br>'+gold.map(x=>hm(x[0]*60)+'〜'+hm(Math.min(24,x[1])*60)).join('、')+'</p>':'')+
+  '<p><b>いまの潮</b> '+(f.flow<.25?'潮止まり':f.rising?'上げ潮':'下げ潮')+' ・ 釣れやすさ <span class="stars">'+'★'.repeat(tideStars(TIDE,n))+'</span><span style="color:#ccc">'+'★'.repeat(5-tideStars(TIDE,n))+'</span></p>'+
+  '<p class="note">大阪港の潮汐表をもとにした目安です(実際と1時間ほどずれることがあります)。正確な時刻は気象庁の潮位表で確認できます。<br>https://www.data.jma.go.jp/kaiyou/db/tide/suisan/</p></div>';
+ $('tideOv').classList.remove('hide');
+}
+
+/* ==================== 今日のお題 ==================== */
+const todayKey=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function makeMissions(day){
+ const r=rng(day*7919),pick=a=>a[Math.floor(r()*a.length)],sea=curSea();
+ const pool=FISH.filter(f=>f.t<=3&&(!f.sea||f.sea===sea));
+ const f1=pick(pool),cnt=f1.t===1?3:1;
+ const pool2=FISH.filter(f=>f.t<=2&&f!==f1&&(!f.sea||f.sea===sea));
+ const f2=pick(pool2),th=Math.round(f2.min+(f2.max-f2.min)*.6);
+ const conds=[
+  {k:'spot',v:'i',n:5,t:'磯で5匹釣る'},{k:'spot',v:'s',n:5,t:'砂浜で5匹釣る'},{k:'spot',v:'b',n:8,t:'防波堤で8匹釣る'},
+  {k:'rig',v:'L',n:3,t:'ルアーで3匹釣る'},{k:'rig',v:'N',n:4,t:'ちょい投げで4匹釣る'},{k:'suzu',n:1,t:'サビキで鈴なり(2匹以上)を出す'},
+  {k:'tide',n:5,t:'潮がよく動く時間(釣れやすさ★4以上)に5匹釣る'},{k:'rare',n:1,t:'★3以上の魚を釣る'},{k:'night',n:3,t:'夜に3匹釣る'}];
+ const c=pick(conds);
+ return[
+  {k:'fish',v:f1.n,n:cnt,t:dn(f1)+'を'+cnt+'匹釣る',f:f1},
+  {k:'size',v:f2.n,th,n:1,t:dn(f2)+'を'+th+'cm以上で釣る',f:f2},
+  c];
+}
+function misState(){const day=todayKey();let st=null;try{st=JSON.parse(ls('furifuri_mis')||'null')}catch(e){}
+ if(!st||st.day!==day){st={day,p:[0,0,0],done:[0,0,0],all:0};ls('furifuri_mis',JSON.stringify(st))}return st}
+let MIS=makeMissions(todayKey());
+const bait=()=>+(ls('furifuri_bait')||0);
+const setBait=v=>{ls('furifuri_bait',String(Math.max(0,v)));showMis()};
+function showMis(){const st=misState();const d=st.done.filter(Boolean).length;$('misBtn').textContent='お題 '+d+'/3'+(bait()?' ・エサ'+bait():'');$('misBtn').style.background=d===3?'#5fe08a':''}
+function openMis(){
+ const st=misState();MIS=makeMissions(st.day);
+ $('misBody').innerHTML=MIS.map((m,i)=>{const p=Math.min(m.n,st.p[i]),ok=st.done[i];
+  return '<div style="text-align:left;background:'+(ok?'#e6f9ec':'#eef4f8')+';border-radius:12px;padding:10px;margin:8px 0"><b>'+(ok?'✓ ':'')+m.t+'</b>'+
+   '<div class="bar" style="background:#dfe8ef;margin-top:6px;height:10px"><i style="display:block;height:100%;width:'+(p/m.n*100)+'%;background:'+(ok?'#1a9a50':'#1673a8')+';border-radius:8px"></i></div>'+
+   '<span class="note">'+p+' / '+m.n+' ・ ごほうび:特製エサ5投'+(m.f?'<br>ヒント:'+m.f.p.split('').map(c=>SPOTS[c].n).join('・')+' / '+m.f.r.split('').map(c=>RIGS[c].n).join('・')+' / '+TMN[m.f.tm]:'')+'</span></div>'}).join('')+
+  '<p class="note" style="text-align:left">3つ全部クリアすると、さらに特製エサ10投。特製エサは投げるたびに1つ使い、まだ釣っていない魚と★3以上の魚が2倍出やすくなります。お題は毎日0時に変わり、みんな同じお題です。</p>'+
+  '<p style="font-weight:800">特製エサ 残り '+bait()+'投</p>';
+ $('misOv').classList.remove('hide');
+}
+/* 釣果をお題に反映 */
+function misProgress(f,n,size,ctx){
+ const st=misState();MIS=makeMissions(st.day);const fin=[];
+ MIS.forEach((m,i)=>{if(st.done[i])return;let add=0;
+  if(m.k==='fish'&&f.n===m.v)add=n;
+  else if(m.k==='size'&&f.n===m.v&&size>=m.th)add=1;
+  else if(m.k==='spot'&&SPOT===m.v)add=n;
+  else if(m.k==='rig'&&RIG===m.v)add=n;
+  else if(m.k==='suzu'&&n>=2)add=1;
+  else if(m.k==='tide'&&ctx.tideStars>=4)add=n;
+  else if(m.k==='rare'&&f.t>=3)add=1;
+  else if(m.k==='night'&&PER.k==='yoru')add=n;
+  if(add){st.p[i]=Math.min(m.n,st.p[i]+add);if(st.p[i]>=m.n){st.done[i]=1;fin.push(m.t);setBait(bait()+5);STAT.mis++}}});
+ if(!st.all&&st.done.every(Boolean)){st.all=1;setBait(bait()+10);STAT.misAll++;fin.push('お題コンプリート！ 特製エサ+10')}
+ ls('furifuri_mis',JSON.stringify(st));showMis();return fin;
+}
+
+/* ==================== 称号・実績 ==================== */
+let STAT={};try{STAT=JSON.parse(ls('furifuri_stats')||'{}')}catch(e){}
+STAT=Object.assign({total:0,night:0,mazume:0,ootide:0,tidegood:0,spot:{b:0,i:0,s:0},rig:{S:0,N:0,U:0,L:0},suzu:0,big:0,nushi:0,maxR:0,mis:0,misAll:0,days:0,streak:0,lastDay:0,fs:{}},STAT);
+const saveStat=()=>ls('furifuri_stats',JSON.stringify(STAT));
+const cnt=n=>(ZK[n]&&ZK[n].count)||0;
+const sumCnt=a=>a.reduce((s,n)=>s+cnt(n),0);
+const ACH=[
+ {id:'first',t:'釣りデビュー',d:'はじめて魚を釣る',g:()=>[STAT.total,1]},
+ {id:'c50',t:'釣り好き',d:'合計50匹釣る',g:()=>[STAT.total,50]},
+ {id:'c300',t:'釣りキチ',d:'合計300匹釣る',g:()=>[STAT.total,300]},
+ {id:'c1000',t:'大阪湾の主',d:'合計1000匹釣る',g:()=>[STAT.total,1000]},
+ {id:'z10',t:'図鑑ビギナー',d:'図鑑を10種そろえる',g:()=>[found(),10]},
+ {id:'z30',t:'生き物博士',d:'図鑑を30種そろえる',g:()=>[found(),30]},
+ {id:'z50',t:'海の物知り',d:'図鑑を50種そろえる',g:()=>[found(),50]},
+ {id:'zall',t:'大阪湾マスター',d:'図鑑をコンプリートする',g:()=>[found(),FISH.length]},
+ {id:'gashira',t:'ガシラ名人',d:'カサゴ(ガシラ)を50匹釣る',g:()=>[cnt('カサゴ'),50]},
+ {id:'gaccho',t:'ガッチョ職人',d:'ネズミゴチ(ガッチョ)を30匹釣る',g:()=>[cnt('ネズミゴチ'),30]},
+ {id:'aji',t:'アジング王',d:'マアジを100匹釣る',g:()=>[cnt('マアジ'),100]},
+ {id:'chinu',t:'チヌ師',d:'クロダイ(チヌ)を10匹釣る',g:()=>[cnt('クロダイ'),10]},
+ {id:'tachi',t:'タチウオ名人',d:'タチウオを30匹釣る',g:()=>[cnt('タチウオ'),30]},
+ {id:'aomono',t:'青物ハンター',d:'ブリ・カンパチ・サワラ・シイラを合計10匹',g:()=>[sumCnt(['ブリ','カンパチ','サワラ','シイラ']),10]},
+ {id:'tako',t:'タコ名人',d:'マダコを10匹釣る',g:()=>[cnt('マダコ'),10]},
+ {id:'ika',t:'エギンガー',d:'イカを合計20杯釣る',g:()=>[sumCnt(['アオリイカ','コウイカ','ヤリイカ']),20]},
+ {id:'doku',t:'毒魚マイスター',d:'クサフグ・ハオコゼ・ゴンズイ・アイゴ・ミノカサゴ・アカエイをすべて釣る',g:()=>[['クサフグ','ハオコゼ','ゴンズイ','アイゴ','ミノカサゴ','アカエイ'].filter(n=>cnt(n)).length,6]},
+ {id:'bay',t:'防波堤の常連',d:'防波堤で200匹釣る',g:()=>[STAT.spot.b,200]},
+ {id:'iso',t:'磯の猛者',d:'磯で100匹釣る',g:()=>[STAT.spot.i,100]},
+ {id:'beach',t:'投げ師',d:'砂浜で100匹釣る',g:()=>[STAT.spot.s,100]},
+ {id:'suzu',t:'鈴なり名人',d:'サビキで鈴なりを30回出す',g:()=>[STAT.suzu,30]},
+ {id:'night',t:'夜の釣り師',d:'夜に100匹釣る',g:()=>[STAT.night,100]},
+ {id:'mazume',t:'マヅメの申し子',d:'マヅメに50匹釣る',g:()=>[STAT.mazume,50]},
+ {id:'ootide',t:'潮読み名人',d:'大潮の日に50匹釣る',g:()=>[STAT.ootide,50]},
+ {id:'tidegood',t:'潮の流れを知る者',d:'釣れやすさ★5の時間に30匹釣る',g:()=>[STAT.tidegood,30]},
+ {id:'big1',t:'デカもの好き',d:'特大サイズを釣る',g:()=>[STAT.big,1]},
+ {id:'big20',t:'特大ハンター',d:'特大サイズを20回釣る',g:()=>[STAT.big,20]},
+ {id:'nushi1',t:'ヌシハンター',d:'ヌシを討伐する',g:()=>[STAT.nushi,1]},
+ {id:'nushi10',t:'ヌシの天敵',d:'ヌシを10回討伐する',g:()=>[STAT.nushi,10]},
+ {id:'stick',t:'根こそぎ',d:'張りつく魚を20匹引きはがす',g:()=>[STAT.fs.stick||0,20]},
+ {id:'jump',t:'ジャンプ封じ',d:'ジャンプする魚を10匹釣る',g:()=>[STAT.fs.jump||0,10]},
+ {id:'speed',t:'爆速リール',d:'ファイト中に5回転/秒を超える',g:()=>[Math.floor(STAT.maxR*10)/10,5]},
+ {id:'manbou',t:'漂流の友',d:'マンボウを釣る',g:()=>[cnt('マンボウ'),1]},
+ {id:'ryugu',t:'深海の使者に会った者',d:'リュウグウノツカイを釣る',g:()=>[cnt('リュウグウノツカイ'),1]},
+ {id:'coela',t:'古代の探求者',d:'シーラカンスを釣る',g:()=>[cnt('シーラカンス'),1]},
+ {id:'kajiki',t:'伝説の釣り師',d:'カジキを釣る',g:()=>[cnt('カジキ'),1]},
+ {id:'mis10',t:'お題ハンター',d:'お題を10個クリアする',g:()=>[STAT.mis,10]},
+ {id:'misall7',t:'皆勤賞',d:'お題を3つ全部クリアした日が7日',g:()=>[STAT.misAll,7]},
+ {id:'streak7',t:'毎日釣り人',d:'7日連続で釣りに行く',g:()=>[STAT.streak,7]}
+];
+let ACHS={};try{ACHS=JSON.parse(ls('furifuri_ach')||'{}')}catch(e){}
+function checkAch(){const got=[];ACH.forEach(a=>{if(ACHS[a.id])return;const [v,n]=a.g();if(v>=n){ACHS[a.id]=todayKey();got.push(a)}});if(got.length)ls('furifuri_ach',JSON.stringify(ACHS));return got}
+const myTitle=()=>{const id=ls('furifuri_title');const a=ACH.find(x=>x.id===id&&ACHS[x.id]);return a?a.t:''};
+function openAch(){
+ const nGot=ACH.filter(a=>ACHS[a.id]).length,cur=ls('furifuri_title');
+ $('achBody').innerHTML='<p class="note">獲得した称号をタップすると、タイトル画面に表示する称号に設定できます</p><p style="font-weight:800">獲得 '+nGot+' / '+ACH.length+'</p>'+
+  ACH.map(a=>{const [v,n]=a.g(),ok=ACHS[a.id];return '<button class="spot'+(ok?'':' lock')+'" data-a="'+a.id+'" '+(ok?'':'disabled')+' style="'+(cur===a.id&&ok?'background:#fff1c2;box-shadow:0 4px 0 #d9b34a':'')+'"><b style="font-size:16px">'+(ok?'【'+a.t+'】':'？？？')+(cur===a.id&&ok?' 設定中':'')+'</b><span>'+a.d+'</span><span>'+Math.min(v,n)+' / '+n+'</span></button>'}).join('');
+ $('achBody').querySelectorAll('.spot[data-a]').forEach(b=>b.onclick=()=>{ls('furifuri_title',b.dataset.a);renderTitle();openAch()});
+ $('achOv').classList.remove('hide');
+}
+/* 釣りに行った日を数える */
+function markDay(){const d=todayKey();if(STAT.lastDay===d)return;
+ const y=new Date();y.setDate(y.getDate()-1);const yk=y.getFullYear()*10000+(y.getMonth()+1)*100+y.getDate();
+ STAT.streak=STAT.lastDay===yk?STAT.streak+1:1;STAT.days++;STAT.lastDay=d;saveStat()}
+/* 釣果を記録して、お題と実績をまとめて更新 */
+function afterCatch(f,n,size,big,nushi){
+ const h=nowH(),ts=tideStars(TIDE,h);
+ STAT.total+=n;STAT.spot[SPOT]=(STAT.spot[SPOT]||0)+n;STAT.rig[RIG]=(STAT.rig[RIG]||0)+n;
+ if(PER.k==='yoru')STAT.night+=n;if(PER.bonus)STAT.mazume+=n;if(TIDE.name==='大潮')STAT.ootide+=n;if(ts>=5)STAT.tidegood+=n;
+ if(n>=2)STAT.suzu++;if(big)STAT.big++;if(nushi)STAT.nushi++;
+ const fs=f.fs||'run';STAT.fs[fs]=(STAT.fs[fs]||0)+1;STAT.maxR=Math.max(STAT.maxR,S.maxR||0);
+ const fin=misProgress(f,n,size,{tideStars:ts});saveStat();
+ return{fin,ach:checkAch()};
+}
+/* お題クリア・称号獲得のお知らせを順番に出す */
+function announce(list){let t=2300;list.forEach(x=>{setTimeout(()=>{msg(x,2200);tone(784,.15,'triangle',.2);tone(1047,.25,'triangle',.2,null,.12)},t);t+=2300})}
+
 /* ---------- update ---------- */
 function setBar(p,col){const b=$('tbar');b.style.width=Math.max(0,Math.min(100,p))+'%';b.style.background=col}
 function update(dt,now){
@@ -708,7 +902,7 @@ function update(dt,now){
    else if(since<CFG.BITE_PAUSE[0])m='まき餌が広がった…';
    else{m='止めて待つ…(食わせの間)';col='#5fe08a'}
    $('fmsg').textContent=m;$('fmsg').style.color=col;
-   let haz=pause?(S.yose/100)*CFG.SABIKI_BITE*(PER.bonus?1.8:1):0;
+   let haz=pause?(S.yose/100)*CFG.SABIKI_BITE*(PER.bonus?1.8:1)*tideBoost(TIDE,nowH()):0;
    if(Math.random()<dt*haz)bite(now);
    else if(S.komase<=0&&S.cloud<5&&!S.emptyAt)S.emptyAt=now;
    if(S.emptyAt&&now-S.emptyAt>2500){S.emptyAt=0;recover('まき餌がなくなった\n投げ直そう')}
@@ -741,6 +935,7 @@ function update(dt,now){
   }
   $('fmsg').textContent=m;$('fmsg').style.color=m.includes('！')&&haz===0?'#ff8a80':'#fff';
   if(PER.bonus)haz*=2.2;
+  haz*=tideBoost(TIDE,nowH());
   if(now>S.calm&&Math.random()<dt*haz){
    if(RIG==='L')bite(now,lp);
    else{S.nib=true;S.grace=now;S.biteAt=now+700+Math.random()*2600;S.nibs=nibPattern(now-300,S.biteAt,5);if(!S.nibs.length)S.nibs.push({t:now+200,k:.8})}
@@ -926,9 +1121,11 @@ $('start').onclick=async()=>{
  else if(PNAME)sync('sync');
  /* iPhoneの「シェイクで取り消し」が出ないよう、入力欄から離れて入力内容も消しておく */
  try{if(document.activeElement)document.activeElement.blur();if($('tName'))$('tName').value=''}catch(e){}
+ markDay();
  $('title').classList.add('hide');S.st='pick';openSpots();
 };
-showHud();renderTitle();calcPeriod();setInterval(calcPeriod,20000);
+$('timeChip').onclick=openTide;$('misBtn').onclick=openMis;$('tTide').onclick=openTide;$('tMis').onclick=openMis;$('tAch').onclick=openAch;$('zkAch').onclick=()=>{$('zukan').classList.add('hide');openAch()};
+showHud();renderTitle();calcPeriod();showMis();setInterval(calcPeriod,20000);
 
 /* ---------- 新しい版の自動チェック ---------- */
 $('ver').textContent='バージョン '+VERSION;
