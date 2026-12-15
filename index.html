@@ -39,6 +39,9 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 .ov{position:fixed;inset:0;background:rgba(5,30,50,.88);display:flex;align-items:center;justify-content:center;padding:20px;z-index:5}
 .xwrap{position:sticky;top:-10px;height:0;z-index:3;text-align:right}
 .xbtn{width:42px;height:42px;border-radius:50%;border:0;background:#0b3e63;color:#fff;font-size:24px;line-height:42px;padding:0;margin:-12px -12px 0 0;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.tut{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px;font-size:14px;line-height:1.55}
+.tut i{font-style:normal;flex:0 0 30px;height:30px;border-radius:50%;background:#e4f1f9;display:flex;align-items:center;justify-content:center;font-size:17px}
+.tut b{color:#0b3e63}.tutSec{font-weight:800;font-size:13px;color:#1673a8;margin:14px 0 6px;border-top:1px solid #e3edf3;padding-top:10px}
 .card{background:#fff;color:#0b3e63;border-radius:20px;padding:22px;width:100%;max-width:380px;text-align:center;max-height:88vh;overflow:auto}
 .card h1{font-size:30px;margin:0 0 4px;line-height:1.15}
 .card h2{font-size:24px;margin:4px 0}
@@ -88,7 +91,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 <body>
 <div id="app">
   <canvas id="cv"></canvas>
-  <div id="hud"><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip" id="spotBtn">防波堤</button><button class="chip" id="timeChip">昼</button><button class="chip" id="misBtn" style="color:#3a2a00;background:#ffd34d">お題 0/3</button></div><div style="display:flex;gap:6px;flex:none"><button class="chip" id="rkBtn" style="background:#e4eef5;color:#0b3e63">ランキング</button><button class="chip" id="zkBtn">図鑑</button></div></div>
+  <div id="hud"><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip" id="spotBtn">防波堤</button><button class="chip" id="timeChip">昼</button><button class="chip" id="helpBtn" aria-label="遊び方">？</button><button class="chip" id="misBtn" style="color:#3a2a00;background:#ffd34d">お題 0/3</button></div><div style="display:flex;gap:6px;flex:none"><button class="chip" id="rkBtn" style="background:#e4eef5;color:#0b3e63">ランキング</button><button class="chip" id="zkBtn">図鑑</button></div></div>
   <div id="msg"></div>
   <div id="panel">
     <div id="reelUI" class="hide">
@@ -132,6 +135,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 <div class="ov hide" id="misOv"><div class="card"><h2>今日のお題</h2><div id="misBody"></div><button class="btn sub" onclick="this.closest('.ov').classList.add('hide')">閉じる</button></div></div>
 <div class="ov hide" id="achOv"><div class="card"><h2>称号・実績</h2><div id="achBody"></div><button class="btn sub" onclick="this.closest('.ov').classList.add('hide')">閉じる</button></div></div>
 <div id="quick" class="hide"><div class="qcard"><div id="qpic"></div><div id="qtxt"></div></div></div>
+<div class="ov hide" id="tutOv"><div class="card" style="text-align:left"><h2 id="tutHead" style="text-align:center"></h2><div id="tutBody"></div><button class="btn" id="tutGo">わかった！釣りを始める</button></div></div>
 <div class="ov hide" id="pickOv"><div class="card"><h2 id="pickHead">釣り場をえらぶ</h2><div id="pickList"></div></div></div>
 <div class="ov hide" id="result"><div class="card" id="resCard"></div></div>
 <div class="ov hide" id="zukan"><div class="card"><h2 id="zkHead">釣り図鑑</h2><div class="zk" id="zkList"></div><button class="btn" id="rkOpen">みんなのランキング</button><button class="btn sub" id="zkAch">称号・実績</button><button class="btn sub" id="zkClose">閉じる</button></div></div>
@@ -141,7 +145,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.15-42';
+const VERSION='2026.12.15-43';
 /* ===== 調整用の設定(ここを変えるだけでバランス調整できる) ===== */
 const CFG={
  SAVE_GEN:'2',        /* 図鑑データの世代。全員の記録をリセットしたいときは数字を1つ上げる */
@@ -398,6 +402,7 @@ function onMotion(e){
  if(rot>FLICK&&now-lastFlick>600){lastFlick=now;flick(rot)}
 }
 function flick(rot){
+ if(!$('tutOv').classList.contains('hide'))return;
  const now=performance.now();
  if(S.st==='ready'){S.st='swing';S.peak=rot;setTimeout(()=>cast(S.peak),220)}
  else if(S.st==='retrieve'&&S.nib&&now>S.grace)miss('早合わせ！\nまだコツコツの段階だった');
@@ -738,7 +743,7 @@ function openRigs(){
    :'<button class="spot lock" disabled><b>？？？</b><span>図鑑を'+s.need+'種集めると解放</span></button>'});
  h+='<button class="btn sub" id="backSpot">釣り場をえらびなおす</button>';
  $('pickList').innerHTML=h;
- $('pickList').querySelectorAll('.spot[data-r]').forEach(b=>b.onclick=()=>{RIG=b.dataset.r;SPC=b.dataset.s;ls('furifuri_rig',RIG);ls('furifuri_sp',SPC);$('pickOv').classList.add('hide');ready()});
+ $('pickList').querySelectorAll('.spot[data-r]').forEach(b=>b.onclick=()=>{RIG=b.dataset.r;SPC=b.dataset.s;ls('furifuri_rig',RIG);ls('furifuri_sp',SPC);$('pickOv').classList.add('hide');if(!ls('furifuri_tut_'+RIG))openTut(true);else ready()});
  $('backSpot').onclick=openSpots;
 }
 $('spotBtn').onclick=()=>{if(S.st==='fight'||S.st==='title')return;S.st='pick';panel('hint');msg('');openSpots()};
@@ -1110,6 +1115,51 @@ function inkSplash(){
  d.style.cssText='position:fixed;inset:0;z-index:9;pointer-events:none;transition:opacity 1.2s ease-in .5s;background:'+b.slice(0,-1);
  document.body.appendChild(d);noise(.25,.4,800);requestAnimationFrame(()=>requestAnimationFrame(()=>{d.style.opacity='0'}));setTimeout(()=>d.remove(),2000);
 }
+/* ---------- チュートリアル:仕掛けごとに初めての時だけ。「？」でいつでも見られる ---------- */
+function tutSteps(){
+ const cast=TX('スマホを振って投げる','画面を上にスワイプして投げる');
+ const hook=TX('手首を返して合わせる','上にシュッとスワイプして合わせる');
+ const T={
+  S:{h:'はじめてのサビキ釣り',st:[
+   ['🎣','<b>'+TX('軽く振って','軽くスワイプして')+'投げる</b>。サビキは足元で釣るので、弱くてOK'],
+   ['⬆️','仕掛けが沈んだら、<b>'+TX('竿を小さく上にしゃくる','上にスワイプしてしゃくる')+'</b>(下のボタンでもOK)。まき餌が広がって魚が寄ってくる'],
+   ['✋','しゃくったら<b>手を止めて少し待つ</b>。止めている間にアタリが来る。しゃくりすぎると魚が散ってしまう'],
+   ['⚡','ブルブル震えて画面が光ったら、<b>'+hook+'</b>'],
+   ['🐟','リールを巻いて釣り上げる。<b>何匹も一度にかかる「鈴なり」</b>もある']]},
+  N:{h:'はじめてのちょい投げ',st:[
+   ['🎣','<b>'+cast+'</b>。'+TX('強く振る','速くスワイプする')+'ほど遠くへ飛ぶ'],
+   ['🔄','<b>リールをゆっくり巻いて</b>、底をずるずる引いてくる。バーの<b>緑(ちょうどいい)</b>の速さで巻こう。速すぎると魚が離れる'],
+   ['🤏','コツコツという小さなアタリは<b>まだ我慢</b>。あわてて合わせると逃げられる'],
+   ['⚡','グッと大きく引いて画面が光ったら、<b>'+hook+'</b>']]},
+  U:{h:'はじめてのウキ釣り',st:[
+   ['🎣','<b>'+cast+'</b>'],
+   ['👀','<b>リールは巻かずに、ウキを見て待つ</b>'],
+   ['🤏','ウキがツンツン動くのは、魚がエサをつついているだけ。<b>まだ早い</b>'],
+   ['⚡','<b>ウキがスポッと沈んで画面が光ったら</b>、'+hook]]},
+  L:{h:'はじめてのルアー釣り',st:[
+   ['🎣','<b>'+cast+'</b>。'+TX('強く振る','速くスワイプする')+'ほど遠くへ飛ぶ'],
+   ['🔄','着水したら<b>リールを巻き続けて</b>ルアーを泳がせる。止めすぎると沈んで根掛かりする'],
+   ['🏃','<b>ゆっくり巻き</b>と<b>速巻き</b>で、反応する魚が変わる。速すぎると見切られる。今の速さは下のバーでわかる'],
+   ['⚡','ガツン！と来て画面が光ったら、<b>'+hook+'</b>']]}
+ };
+ return T[RIG]||T.U;
+}
+function openTut(first){
+ const t=tutSteps();
+ $('tutHead').textContent=t.h;
+ let h=t.st.map((x,i)=>'<div class="tut"><i>'+x[0]+'</i><div><b>'+(i+1)+'.</b> '+x[1]+'</div></div>').join('');
+ h+='<div class="tutSec">魚がかかったら</div>'+[
+  ['🔄','<b>リールをぐるぐる巻いて</b>引き寄せる'],
+  ['↔️','魚が横に走ったら、<b>'+TX('影と反対側にスマホを傾けて','画面を押さえたまま、影と反対側にドラッグして')+'</b>耐える'],
+  ['🟥','<b>糸の張り</b>のバーが赤くなったら、切れる寸前。巻く手をゆるめよう'],
+  ['💤','巻くのを止めすぎると、糸がゆるんで外れる'],
+  ['🏁','残り5mでラストスパート。<b>全力で巻け！</b>']].map(x=>'<div class="tut"><i>'+x[0]+'</i><div>'+x[1]+'</div></div>').join('');
+ h+='<p class="note" style="text-align:center">魚によって暴れ方がちがう。いろいろ釣って確かめよう<br>この説明は、画面上の「？」からいつでも見られます</p>';
+ $('tutBody').innerHTML=h;
+ $('tutGo').textContent=first?'わかった！釣りを始める':'閉じる';
+ $('tutGo').onclick=()=>{$('tutOv').classList.add('hide');ls('furifuri_tut_'+RIG,'1');if(first)ready()};
+ $('tutOv').classList.remove('hide');$('tutOv').querySelector('.card').scrollTop=0;
+}
 /* ---------- draw ---------- */
 const HY=()=>H*.34;
 function posOf(d){const t=Math.max(0,Math.min(1,d/55)),hy=HY();return{x:W*.5+Math.sin(d*.3)*W*.06,y:hy+8+(H-hy-22)*(1-t)**1.6,s:3+11*(1-t)**1.2}}
@@ -1252,13 +1302,14 @@ function renderCtrl(){
 document.querySelectorAll('#ctrlSel [data-c]').forEach(b=>b.onclick=()=>{CTRL=b.dataset.c;try{localStorage.setItem('furifuri_ctrl',CTRL)}catch(e){}renderCtrl()});
 renderCtrl();
 /* 画面の右上の×、または外側(暗いところ)をタップで閉じる */
-['zukan','rank','achOv','misOv','tideOv'].forEach(id=>{
+['zukan','rank','achOv','misOv','tideOv','tutOv'].forEach(id=>{
  const ov=$(id),card=ov.querySelector('.card');
- const close=()=>{const own=ov.querySelector('#zkClose,#rkClose');if(own)own.click();else ov.classList.add('hide')};
+ const close=()=>{const own=ov.querySelector('#zkClose,#rkClose,#tutGo');if(own)own.click();else ov.classList.add('hide')};
  const w=document.createElement('div');w.className='xwrap';w.innerHTML='<button class="xbtn" aria-label="閉じる">×</button>';
  card.prepend(w);w.firstChild.onclick=close;
  ov.addEventListener('click',e=>{if(e.target===ov)close()});
 });
+$('helpBtn').onclick=()=>openTut(false);
 showHud();renderTitle();calcPeriod();showMis();setInterval(calcPeriod,20000);
 
 /* ---------- 新しい版の自動チェック ---------- */
