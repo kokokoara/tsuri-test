@@ -138,7 +138,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.15-36';
+const VERSION='2026.12.15-37';
 /* ===== 調整用の設定(ここを変えるだけでバランス調整できる) ===== */
 const CFG={
  SAVE_GEN:'2',        /* 図鑑データの世代。全員の記録をリセットしたいときは数字を1つ上げる */
@@ -275,7 +275,7 @@ addEventListener('resize',resize);resize();
 
 /* ---------- save ---------- */
 /* データの世代が変わったら、手元の図鑑をリセットして新しく始める */
-if(ls('furifuri_gen')!==CFG.SAVE_GEN){['zk','stats','ach'].forEach(k=>ls('furifuri_'+k,'{}'));['trail','mis'].forEach(k=>ls('furifuri_'+k,'null'));ls('furifuri_bait','0');ls('furifuri_title','');ls('furifuri_gen',CFG.SAVE_GEN)}
+if(ls('furifuri_gen')!==CFG.SAVE_GEN){['zk','stats','ach'].forEach(k=>ls('furifuri_'+k,'{}'));['trail','mis'].forEach(k=>ls('furifuri_'+k,'null'));ls('furifuri_bait','0');ls('furifuri_title','');ls('furifuri_xt','0');ls('furifuri_gen',CFG.SAVE_GEN)}
 let ZK={};try{ZK=JSON.parse(ls('furifuri_zk')||'{}')}catch(e){}
 const found=()=>FISH.filter(f=>ZK[f.n]).length;
 const spOK=sp=>found()>=sp.need;
@@ -607,9 +607,11 @@ const normName=v=>String(v||'').normalize('NFKC').trim().slice(0,10);
 async function sync(action){
  if(!GAS_URL||!PNAME)return false;
  try{
-  const r=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:action||'sync',gen:CFG.SAVE_GEN,name:PNAME,save:action==='load'?{}:ZK})});
+  const r=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:action||'sync',gen:CFG.SAVE_GEN,name:PNAME,save:action==='load'?{}:ZK,extra:action==='load'?undefined:extraOut()})});
   const d=await r.json();
-  if(d&&d.ok&&d.save){ZK=d.save;ls('furifuri_zk',JSON.stringify(ZK));showHud();return true}
+  if(d&&d.ok&&d.save){ZK=d.save;ls('furifuri_zk',JSON.stringify(ZK));
+   if(d.extra&&typeof d.extra==='object')extraIn(d.extra,action==='load');
+   showHud();return true}
  }catch(e){}
  return false;
 }
@@ -653,7 +655,8 @@ async function loadRank(){
 function renderRank(){
  if(!RK)return;
  document.querySelectorAll('#rank .tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===RKTAB));
- const line=(i,name,val)=>'<div class="ln'+(name===PNAME?' me':'')+'"><b>'+(i+1)+'</b><span>'+esc(name)+'</span><span>'+val+'</span></div>';
+ const TT={};RK.forEach(p=>{const a=p.title&&ACH.find(x=>x.id===p.title);if(a)TT[p.name]=a.t});
+ const line=(i,name,val)=>'<div class="ln'+(name===PNAME?' me':'')+'"><b>'+(i+1)+'</b><span>'+esc(name)+(TT[name]?'<small style="display:block;font-size:11px;color:#c98a00;font-weight:700">【'+esc(TT[name])+'】</small>':'')+'</span><span>'+val+'</span></div>';
  let h='';
  const NAMES=new Set(FISH.map(f=>f.n));RK.forEach(p=>{p.found=Object.keys(p.best||{}).filter(k=>NAMES.has(k)).length});
  if(RKTAB==='zk'){h=RK.slice().sort((a,b)=>b.found-a.found).map((p,i)=>line(i,p.name,p.found+' / '+FISH.length+'種')).join('')}
@@ -785,7 +788,7 @@ function misState(){const day=todayKey();let st=null;try{st=JSON.parse(ls('furif
  if(!st||st.day!==day){st={day,p:[0,0,0],done:[0,0,0],all:0};ls('furifuri_mis',JSON.stringify(st))}return st}
 let MIS=makeMissions(todayKey());
 const bait=()=>+(ls('furifuri_bait')||0);
-const setBait=v=>{ls('furifuri_bait',String(Math.max(0,v)));showMis()};
+const setBait=v=>{ls('furifuri_bait',String(Math.max(0,v)));touchX();showMis()};
 function showMis(){const st=misState();const d=st.done.filter(Boolean).length;$('misBtn').textContent='お題 '+d+'/3'+(bait()?' ・エサ'+bait():'');$('misBtn').style.background=d===3?'#5fe08a':''}
 function openMis(){
  const st=misState();MIS=makeMissions(st.day);
@@ -811,7 +814,7 @@ function misProgress(f,n,size,ctx){
   else if(m.k==='night'&&PER.k==='yoru')add=n;
   if(add){st.p[i]=Math.min(m.n,st.p[i]+add);if(st.p[i]>=m.n){st.done[i]=1;fin.push(m.t);setBait(bait()+5);STAT.mis++}}});
  if(!st.all&&st.done.every(Boolean)){st.all=1;setBait(bait()+10);STAT.misAll++;fin.push('お題コンプリート！ 特製エサ+10')}
- ls('furifuri_mis',JSON.stringify(st));showMis();return fin;
+ ls('furifuri_mis',JSON.stringify(st));touchX();showMis();return fin;
 }
 
 /* ==================== 称号・実績 ==================== */
@@ -863,12 +866,29 @@ const ACH=[
 ];
 let ACHS={};try{ACHS=JSON.parse(ls('furifuri_ach')||'{}')}catch(e){}
 function checkAch(){const got=[];ACH.forEach(a=>{if(ACHS[a.id])return;const [v,n]=a.g();if(v>=n){ACHS[a.id]=todayKey();got.push(a)}});if(got.length)ls('furifuri_ach',JSON.stringify(ACHS));return got}
+/* ---- 実績・記録・称号・エサ・お題をネットにも保存する ----
+   記録と実績は多いほう、エサ・お題・称号は最後に変えたほう(xt が新しいほう)を残す */
+const STAT0=()=>({total:0,night:0,mazume:0,ootide:0,tidegood:0,spot:{b:0,i:0,s:0},rig:{S:0,N:0,U:0,L:0},suzu:0,big:0,nushi:0,maxR:0,mis:0,misAll:0,days:0,streak:0,lastDay:0,fs:{}});
+const touchX=()=>ls('furifuri_xt',String(Date.now()));
+function maxDeep(a,b){const o={};Object.keys(a||{}).concat(Object.keys(b||{})).forEach(k=>{const x=a&&a[k],y=b&&b[k];
+ if((x&&typeof x==='object')||(y&&typeof y==='object'))o[k]=maxDeep(x&&typeof x==='object'?x:{},y&&typeof y==='object'?y:{});else o[k]=Math.max(+x||0,+y||0)});return o}
+function extraOut(){let mis=null;try{mis=JSON.parse(ls('furifuri_mis')||'null')}catch(e){}
+ return{stats:STAT,ach:ACHS,title:ls('furifuri_title')||'',bait:bait(),mis,t:+(ls('furifuri_xt')||0)}}
+function extraIn(x,replace){
+ const me=extraOut();
+ if(replace){STAT=Object.assign(STAT0(),x.stats||{});ACHS=Object.assign({},x.ach||{})}
+ else{STAT=Object.assign(STAT0(),maxDeep(me.stats,x.stats));const a=Object.assign({},x.ach||{});Object.keys(me.ach).forEach(k=>{if(!a[k])a[k]=me.ach[k]});ACHS=a}
+ const nt=+x.t||0,newer=replace||nt>me.t;
+ if(newer){ls('furifuri_title',String(x.title||''));ls('furifuri_bait',String(Math.max(0,+x.bait||0)));ls('furifuri_mis',JSON.stringify(x.mis||null));ls('furifuri_xt',String(nt))}
+ saveStat();ls('furifuri_ach',JSON.stringify(ACHS));
+ try{showMis()}catch(e){}try{renderTitle()}catch(e){}
+}
 const myTitle=()=>{const id=ls('furifuri_title');const a=ACH.find(x=>x.id===id&&ACHS[x.id]);return a?a.t:''};
 function openAch(){
  const nGot=ACH.filter(a=>ACHS[a.id]).length,cur=ls('furifuri_title');
  $('achBody').innerHTML='<p class="note">獲得した称号をタップすると、タイトル画面に表示する称号に設定できます</p><p style="font-weight:800">獲得 '+nGot+' / '+ACH.length+'</p>'+
   ACH.map(a=>{const [v,n]=a.g(),ok=ACHS[a.id];return '<button class="spot'+(ok?'':' lock')+'" data-a="'+a.id+'" '+(ok?'':'disabled')+' style="'+(cur===a.id&&ok?'background:#fff1c2;box-shadow:0 4px 0 #d9b34a':'')+'"><b style="font-size:16px">'+(ok?'【'+a.t+'】':'？？？')+(cur===a.id&&ok?' 設定中':'')+'</b><span>'+a.d+'</span><span>'+Math.min(v,n)+' / '+n+'</span></button>'}).join('');
- $('achBody').querySelectorAll('.spot[data-a]').forEach(b=>b.onclick=()=>{ls('furifuri_title',b.dataset.a);renderTitle();openAch()});
+ $('achBody').querySelectorAll('.spot[data-a]').forEach(b=>b.onclick=()=>{ls('furifuri_title',b.dataset.a);touchX();renderTitle();openAch();if(PNAME)sync('sync')});
  $('achOv').classList.remove('hide');
 }
 /* 釣りに行った日を数える */
