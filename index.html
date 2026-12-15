@@ -122,6 +122,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
       <button class="btn sub" id="tTide" style="margin:0;font-size:15px">今日の潮</button><button class="btn sub" id="tMis" style="margin:0;font-size:15px">今日のお題</button>
       <button class="btn sub" id="tAch" style="margin:0;font-size:15px">称号・実績</button><button class="btn sub" id="tRank" style="margin:0;font-size:15px">ランキング</button></div>
     <p class="note" id="ver"></p>
+    <p class="note" style="margin-top:2px"><a href="tune.html" style="color:inherit">⚙ ルアー速度の調整</a><span id="tuneOn"></span></p>
   </div>
 </div>
 <div class="ov hide" id="tideOv"><div class="card"><h2>今日の潮(大阪湾)</h2><div id="tideBody"></div><button class="btn sub" onclick="this.closest('.ov').classList.add('hide')">閉じる</button></div></div>
@@ -137,7 +138,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.15-33';
+const VERSION='2026.12.15-34';
 /* ===== 調整用の設定(ここを変えるだけでバランス調整できる) ===== */
 const CFG={
  SAVE_GEN:'2',        /* 図鑑データの世代。全員の記録をリセットしたいときは数字を1つ上げる */
@@ -151,6 +152,9 @@ const CFG={
  TRAIL_UP:4,          /* 気配中のその魚の出やすさ(倍) */
  SPECIAL_UP:10,       /* 特殊仕掛けの対象魚の出やすさ(倍) */
  MAZUME_RARE_UP:3,    /* マヅメ中の★3以上の出やすさ(倍) */
+ LURE_SINK:.3,         /* ルアー:これより遅いと沈む(回転/秒) */
+ LURE_SLOW:2.6,       /* ルアー:ここまでがゆっくり巻き(回転/秒) */
+ LURE_MAX:5.5,        /* ルアー:ここまでが速巻き。超えると速すぎ(回転/秒) */
  SABIKI_DEPTH:[16,24],/* サビキでかかった魚を巻き上げる距離(m) */
  SABIKI_REEL:.5,      /* サビキの1回転で寄る距離の倍率(小さいほど長く巻ける) */
  KOMASE_PER_SHAKU:20, /* 1回しゃくるごとに減るカゴのまき餌(100で満タン) */
@@ -256,6 +260,9 @@ const SPECIALS=[
  {id:'kodai',n:'古代のエサ',need:30,rig:'U',spot:'i',fish:'シーラカンス'},
  {id:'densetsu',n:'伝説のルアー',need:40,rig:'L',spot:'',fish:'カジキ'}];
 const TMN={d:'昼',n:'夜',a:'いつでも'};
+/* 調整ページ(tune.html)で決めた値があれば上書き */
+try{const t=JSON.parse(localStorage.getItem('furifuri_tune')||'{}');['LURE_SINK','LURE_SLOW','LURE_MAX'].forEach(k=>{if(typeof t[k]==='number')CFG[k]=t[k]})}catch(e){}
+window.addEventListener('DOMContentLoaded',()=>{try{if(localStorage.getItem('furifuri_tune')){const e=document.getElementById('tuneOn');if(e)e.textContent='(調整した値で動作中)'}}catch(e){}});
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 let SPOT=ls('furifuri_spot')||'b',RIG=ls('furifuri_rig')||'U',SPC=ls('furifuri_sp')||'';
 if(!SPOTS[SPOT])SPOT='b';if(!SPOTS[SPOT].rigs.includes(RIG))RIG=SPOTS[SPOT].rigs[0];
@@ -912,7 +919,7 @@ function update(dt,now){
   S.rate=S.rate*.93+(S.turns/dt)*.07;S.turns=0;
   S.D-=S.rate*1.1*dt;
   $('dist').innerHTML=Math.max(0,S.D).toFixed(1)+'<small>m</small>';
-  setBar(S.rate/(RIG==='L'?6:3)*100,'#fff');
+  setBar(S.rate/(RIG==='L'?CFG.LURE_MAX*1.1:3)*100,'#fff');
   let haz=0,lp='',m='';
   if(RIG==='N'&&S.nib){
    /* 前アタリ中も巻き続けられる。速く巻きすぎると魚が離れる */
@@ -926,10 +933,10 @@ function update(dt,now){
    else if(S.rate>.1){m='いい感じ。そのままゆっくり…';haz=.16}
    else{m='止まってる。ゆっくり巻いて底を引こう';haz=.04}
   }else{
-   if(S.rate<.3){S.stop+=dt;m=S.stop>1.5?'沈んでる！巻いて！':'巻き続けて誘おう'}
+   if(S.rate<CFG.LURE_SINK){S.stop+=dt;m=S.stop>1.5?'沈んでる！巻いて！':'巻き続けて誘おう'}
    else{S.stop=Math.max(0,S.stop-dt*3);
-    if(S.rate<=2.6){lp='w';haz=.13;m='ゆっくり巻き。根魚やシーバスが好む'}
-    else if(S.rate<=5.5){lp='f';haz=.13;m='速巻き！青物が追ってくる'}
+    if(S.rate<=CFG.LURE_SLOW){lp='w';haz=.13;m='ゆっくり巻き。根魚やシーバスが好む'}
+    else if(S.rate<=CFG.LURE_MAX){lp='f';haz=.13;m='速巻き！青物が追ってくる'}
     else{m='速すぎ！魚が追いつけない';haz=0}}
    if(S.stop>3.5){miss('根掛かり！\nルアーをなくした…');return}
   }

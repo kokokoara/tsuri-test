@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ルアー速度の調整 | ふりふりフィッシング</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+body{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;background:#0b3e63;color:#fff;padding:12px 14px 40px;overscroll-behavior:none}
+h1{font-size:18px;margin:4px 0 2px}.sub{font-size:12px;opacity:.8;margin:0 0 10px}
+.card{background:rgba(255,255,255,.08);border-radius:14px;padding:12px;margin-bottom:12px}
+#rate{font-size:46px;font-weight:900;text-align:center;line-height:1}#rate small{font-size:16px}
+#zone{text-align:center;font-weight:800;font-size:17px;margin:6px 0 8px;min-height:22px}
+#zbar{position:relative;height:26px;border-radius:8px;overflow:hidden;display:flex}
+#zbar span{height:100%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#06263d;white-space:nowrap;overflow:hidden}
+#needle{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 2px #06263d;border-radius:2px}
+#ticks{position:relative;height:14px;font-size:10px;opacity:.7}#ticks b{position:absolute;transform:translateX(-50%);font-weight:400}
+#reelBox{display:flex;justify-content:center;margin:12px 0 4px}
+#reel{width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,#d9dee3 0 22%,#9aa5ae 23% 60%,#c8d0d6 61% 100%);box-shadow:0 6px 0 #05243b,inset 0 0 0 6px #6f7c86;position:relative;touch-action:none}
+#rotor{position:absolute;inset:0;border-radius:50%}
+#rotor i{position:absolute;left:50%;top:50%;width:6px;height:70px;margin-left:-3px;background:#55626c;transform-origin:50% 0;border-radius:3px}
+#knob{position:absolute;left:50%;top:7px;width:42px;height:42px;margin-left:-21px;border-radius:50%;background:#ff5a4e;box-shadow:0 3px 0 #a3241b}
+.row{display:flex;align-items:center;gap:8px;margin:10px 0 2px}.row label{flex:1;font-size:14px;font-weight:700}
+.row output{font-size:18px;font-weight:900;min-width:56px;text-align:right}
+input[type=range]{width:100%;accent-color:#ffd34d;height:30px}
+.hint{font-size:11px;opacity:.7;margin:0}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{border:0;border-radius:12px;padding:12px 10px;font-size:15px;font-weight:800;flex:1;min-width:120px;background:#e4eef5;color:#0b3e63}
+button.y{background:#ffd34d;color:#3a2a00}button.g{background:#5fe08a;color:#063}button.r{background:#ff8a80;color:#4a0a06}
+button:disabled{opacity:.5}
+#mres{font-size:13px;line-height:1.6;margin-top:8px}
+#mres table{width:100%;border-collapse:collapse}#mres td{padding:2px 4px;border-bottom:1px solid rgba(255,255,255,.12)}
+#now{font-size:13px;line-height:1.7}
+code{background:rgba(0,0,0,.3);padding:2px 6px;border-radius:6px;font-size:14px}
+a{color:#9fd4ff}
+</style></head><body>
+<h1>🎣 ルアー速度の調整</h1>
+<p class="sub">リールを回して、ゆっくり巻きと速巻きの範囲を決めます。決めた値は「ゲームに反映」で、このスマホのゲームに反映されます。</p>
+
+<div class="card">
+ <div id="rate">0.00<small> 回転/秒</small></div>
+ <div id="zone">リールを回してみよう</div>
+ <div id="zbar"><span id="z0" style="background:#8a9aa8">沈む</span><span id="z1" style="background:#7fd0ff">ゆっくり</span><span id="z2" style="background:#5fe08a">速巻き</span><span id="z3" style="background:#ff8a80">速すぎ</span><i id="needle"></i></div>
+ <div id="ticks"></div>
+ <div id="reelBox"><div id="reel"><div id="rotor"><i></i><i style="transform:rotate(120deg)"></i><i style="transform:rotate(240deg)"></i><span id="knob"></span></div></div></div>
+</div>
+
+<div class="card">
+ <b>① 自分の速さを測る(おすすめ)</b>
+ <p class="hint">ボタンを押して、5秒間その速さで回し続けてください。両方測ると、ちょうどいい境目を提案します。</p>
+ <div class="btns" style="margin-top:8px"><button id="mSlow">ゆっくりで計測</button><button id="mFast">速巻きで計測</button></div>
+ <div id="mres"></div>
+</div>
+
+<div class="card">
+ <b>② 境目を決める</b>
+ <div class="row"><label>沈む境目<br><span class="hint">これより遅いと沈む</span></label><output id="o0"></output></div>
+ <input type="range" id="s0" min="0.1" max="2" step="0.1">
+ <div class="row"><label>ゆっくり ↔ 速巻き の境目</label><output id="o1"></output></div>
+ <input type="range" id="s1" min="0.5" max="7" step="0.1">
+ <div class="row"><label>速巻きの上限<br><span class="hint">これを超えると「速すぎ」</span></label><output id="o2"></output></div>
+ <input type="range" id="s2" min="1.5" max="10" step="0.1">
+</div>
+
+<div class="card">
+ <div id="now"></div>
+ <div class="btns" style="margin-top:10px"><button class="g" id="save">ゲームに反映</button><button class="r" id="reset">元に戻す</button></div>
+ <p class="hint" style="margin-top:8px">反映した値は、このスマホのゲームだけで使われます。みんなに配るには、表示された数字をClaudeに伝えてください。</p>
+ <div class="btns" style="margin-top:10px"><button class="y" onclick="location.href='./'">ゲームに戻る</button></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const DEF={LURE_SINK:.3,LURE_SLOW:2.6,LURE_MAX:5.5},SCALE=10;
+let saved={};try{saved=JSON.parse(localStorage.getItem('furifuri_tune')||'{}')}catch(e){}
+let V={...DEF,...saved};
+const sl=[['s0','o0','LURE_SINK'],['s1','o1','LURE_SLOW'],['s2','o2','LURE_MAX']];
+function fixOrder(changed){
+ if(V.LURE_SLOW<V.LURE_SINK+.2){if(changed==='LURE_SINK')V.LURE_SLOW=+(V.LURE_SINK+.2).toFixed(1);else V.LURE_SINK=+(V.LURE_SLOW-.2).toFixed(1)}
+ if(V.LURE_MAX<V.LURE_SLOW+.5){if(changed==='LURE_MAX')V.LURE_SLOW=+(V.LURE_MAX-.5).toFixed(1);else V.LURE_MAX=+(V.LURE_SLOW+.5).toFixed(1)}
+ if(V.LURE_SLOW<V.LURE_SINK+.2)V.LURE_SINK=+(V.LURE_SLOW-.2).toFixed(1);
+}
+function render(){
+ sl.forEach(([s,o,k])=>{$(s).value=V[k];$(o).textContent=V[k].toFixed(1)});
+ const w=[V.LURE_SINK,V.LURE_SLOW-V.LURE_SINK,V.LURE_MAX-V.LURE_SLOW,SCALE-V.LURE_MAX];
+ ['z0','z1','z2','z3'].forEach((z,i)=>$(z).style.width=Math.max(0,w[i])/SCALE*100+'%');
+ let t='';for(let i=0;i<=SCALE;i+=2)t+='<b style="left:'+i/SCALE*100+'%">'+i+'</b>';$('ticks').innerHTML=t;
+ const cur=JSON.stringify(V)===JSON.stringify({...DEF,...saved});
+ const isSaved=Object.keys(saved).length>0;
+ $('now').innerHTML='いまの設定:沈む <code>'+V.LURE_SINK.toFixed(1)+'</code> ゆっくり <code>〜'+V.LURE_SLOW.toFixed(1)+'</code> 速巻き <code>〜'+V.LURE_MAX.toFixed(1)+'</code><br>'+
+  (cur?(isSaved?'✅ この値がゲームに反映されています':'標準の値です'):'⚠ まだゲームに反映していません')+
+  '<br><span class="hint">標準:沈む 0.3/ゆっくり 〜2.6/速巻き 〜5.5</span>';
+}
+sl.forEach(([s,o,k])=>$(s).addEventListener('input',()=>{V[k]=+(+$(s).value).toFixed(1);fixOrder(k);render()}));
+$('save').onclick=()=>{saved={...V};localStorage.setItem('furifuri_tune',JSON.stringify(saved));render();toast('ゲームに反映しました')};
+$('reset').onclick=()=>{localStorage.removeItem('furifuri_tune');saved={};V={...DEF};render();toast('標準の値に戻しました')};
+function toast(t){const z=$('zone');z.textContent=t;z.style.color='#ffd34d';hold=performance.now()+1500}
+let hold=0;
+
+/* リール(ゲームと同じ計算) */
+const reel=$('reel');let rc=null,lastA=null,ang=0,turns=0,rate=0;
+reel.addEventListener('pointerdown',e=>{try{reel.setPointerCapture(e.pointerId)}catch(_){}const b=reel.getBoundingClientRect();rc={x:b.left+b.width/2,y:b.top+b.height/2};lastA=Math.atan2(e.clientY-rc.y,e.clientX-rc.x)});
+reel.addEventListener('pointermove',e=>{if(lastA==null)return;const a=Math.atan2(e.clientY-rc.y,e.clientX-rc.x);let d=a-lastA;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;lastA=a;if(d>0){turns+=d/(2*Math.PI);ang+=d;$('rotor').style.transform='rotate('+ang+'rad)'}});
+const up=()=>{lastA=null};reel.addEventListener('pointerup',up);reel.addEventListener('pointercancel',up);
+
+function zoneOf(r){return r<V.LURE_SINK?0:r<=V.LURE_SLOW?1:r<=V.LURE_MAX?2:3}
+const ZN=['沈む','ゆっくり巻き','速巻き','速すぎ！'],ZC=['#b8c4ce','#7fd0ff','#5fe08a','#ff8a80'];
+
+/* 計測 */
+let M=null;const RES={};
+function startM(kind){if(M)return;M={kind,t0:0,sum:0,n:0,max:0,zt:[0,0,0,0],T:0};$('mSlow').disabled=$('mFast').disabled=true;$('zone').style.color='#ffd34d';$('zone').textContent='回し始めると計測スタート';hold=0}
+$('mSlow').onclick=()=>startM('slow');$('mFast').onclick=()=>startM('fast');
+function endM(){
+ const avg=M.sum/M.n;RES[M.kind]={avg,max:M.max,zt:M.zt.map(x=>x/M.T*100)};M=null;$('mSlow').disabled=$('mFast').disabled=false;showRes();
+}
+function showRes(){
+ let h='<table><tr><td></td><td>平均</td><td>最大</td><td>ゆっくり判定</td><td>速巻き判定</td></tr>';
+ [['slow','ゆっくり'],['fast','速巻き']].forEach(([k,l])=>{const r=RES[k];if(r)h+='<tr><td><b>'+l+'</b></td><td>'+r.avg.toFixed(2)+'</td><td>'+r.max.toFixed(2)+'</td><td>'+r.zt[1].toFixed(0)+'%</td><td>'+r.zt[2].toFixed(0)+'%</td></tr>'});
+ h+='</table>';
+ if(RES.slow&&RES.fast){
+  const s=RES.slow.avg,f=RES.fast.avg;
+  if(f<=s+.3)h+='<p>⚠ ゆっくりと速巻きの差が小さいです。もう少し差をつけて測ってみてください。</p>';
+  else{
+   SUG={LURE_SINK:+Math.max(.1,Math.min(s*.35,s-.3)).toFixed(1),LURE_SLOW:+((s+f)/2).toFixed(1),LURE_MAX:+Math.max(f+1,RES.fast.max+.5).toFixed(1)};
+   h+='<p>提案:沈む <code>'+SUG.LURE_SINK.toFixed(1)+'</code> ゆっくり <code>〜'+SUG.LURE_SLOW.toFixed(1)+'</code> 速巻き <code>〜'+SUG.LURE_MAX.toFixed(1)+'</code></p><div class="btns"><button class="y" id="useSug">この値を使う</button></div>';
+  }
+ }else h+='<p class="hint">もう一方も測ると、境目を提案します。</p>';
+ $('mres').innerHTML=h;
+ const b=$('useSug');if(b)b.onclick=()=>{V={...SUG};fixOrder('');render();toast('提案の値をセットしました(まだ未反映)')};
+}
+let SUG=null;
+
+let last=performance.now();
+function loop(now){
+ const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(dt>0){rate=rate*.93+(turns/dt)*.07;turns=0}
+ $('rate').innerHTML=rate.toFixed(2)+'<small> 回転/秒</small>';
+ $('needle').style.left=Math.min(100,rate/SCALE*100)+'%';
+ const z=zoneOf(rate);
+ if(M){
+  if(!M.t0&&rate>.2)M.t0=now;
+  if(M.t0){
+   const el=(now-M.t0)/1000;
+   if(el>1){M.sum+=rate;M.n++;M.max=Math.max(M.max,rate);M.zt[z]+=dt;M.T+=dt} /* 最初の1秒(加速中)は除く */
+   $('zone').textContent=(M.kind==='slow'?'ゆっくり':'速巻き')+'で計測中… '+Math.max(0,6-el).toFixed(1)+'秒';$('zone').style.color='#ffd34d';
+   if(el>=6)endM();
+  }
+ }else if(now>hold){$('zone').textContent=rate<.05?'リールを回してみよう':ZN[z];$('zone').style.color=rate<.05?'#fff':ZC[z]}
+ requestAnimationFrame(loop);
+}
+render();requestAnimationFrame(loop);
+</script>
+</body></html>
