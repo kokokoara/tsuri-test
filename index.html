@@ -139,7 +139,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.15-38';
+const VERSION='2026.12.15-39';
 /* ===== 調整用の設定(ここを変えるだけでバランス調整できる) ===== */
 const CFG={
  SAVE_GEN:'2',        /* 図鑑データの世代。全員の記録をリセットしたいときは数字を1つ上げる */
@@ -148,6 +148,7 @@ const CFG={
  UNFOUND_BONUS:3,     /* まだ釣っていない魚の出やすさ(倍) */
  BIG_RATE:.05,        /* 特大サイズの確率 */
  NUSHI_RATE:.01,      /* ヌシの確率(魚がかかるたび。1%=平均100匹に1回) */
+ NUSHI_REEL:[4,5],    /* ヌシの巻く距離(ふつうの何倍か) */
  TRAIL_CASTS:10,      /* ヌシの気配が残る投数 */
  TRAIL_NUSHI:.5,      /* 気配中にその魚がかかったときのヌシ確率 */
  TRAIL_UP:4,          /* 気配中のその魚の出やすさ(倍) */
@@ -419,7 +420,7 @@ function land(now){
  if(bait()>0){setBait(bait()-1);S.bait=true;setTimeout(()=>msg('特製エサ 残り'+bait()+'投',1100),1500)}
  const p=posOf(S.dist);ripples.push({x:p.x,y:p.y,t:now,s:p.s});
  SND.splash();S.grace=now+1300;S.nibs=[];
- const tr=trail();if(tr){tr.left--;ls('furifuri_trail',JSON.stringify(tr));setTimeout(()=>msg(tr.fish+'のヌシの気配…\n(あと'+tr.left+'投)',1600),1400)}
+ const tr=trail();if(tr){tr.left--;ls('furifuri_trail',JSON.stringify(tr));setTimeout(()=>msg('ヌシの気配…\n(あと'+tr.left+'投)',1600),1400)}
  if(RIG==='U'){
   S.st='waiting';S.biteAt=now+(PER.bonus?1400+Math.random()*1800:2500+Math.random()*5500)/tideBoost(TIDE,nowH());
   S.nibs=nibPattern(S.grace,S.biteAt,PER.bonus?2:5);
@@ -490,11 +491,12 @@ function hook(){
  /* サビキは底から巻き上げる分、巻く距離を長めにとる */
  const D=RIG==='L'||RIG==='N'?S.D:RIG==='S'?CFG.SABIKI_DEPTH[0]+Math.random()*(CFG.SABIKI_DEPTH[1]-CFG.SABIKI_DEPTH[0]):S.dist;
  const tr=trail();const nushi=Math.random()<(tr&&tr.fish===S.fish.n?CFG.TRAIL_NUSHI:CFG.NUSHI_RATE);
- Object.assign(S,{st:'fight',mode:'run',cut:0,jumpAt:0,jumpChk:true,D,D0:D,cnt:nushi?1:cnt,nushi,ft0:now,maxR:0,spurt:false,T:30,run:false,next:now+1200+Math.random()*1500,slack:0,rate:0,turns:0});
+ const DD=nushi?D*(CFG.NUSHI_REEL[0]+Math.random()*(CFG.NUSHI_REEL[1]-CFG.NUSHI_REEL[0])):D;
+ Object.assign(S,{st:'fight',mode:'run',cut:0,jumpAt:0,jumpChk:true,D:DD,D0:DD,cnt:nushi?1:cnt,nushi,hide:nushi,ft0:now,maxR:0,spurt:false,T:30,run:false,next:now+1200+Math.random()*1500,slack:0,rate:0,turns:0});
  if(nushi){
   SND.gon();setTimeout(SND.gon,300);vib([400,100,400]);
   $('flash').style.background='#000';flash(.75,700);setTimeout(()=>$('flash').style.background='#fff',1000);
-  msg('ヌシだ！！\n'+dn(S.fish)+'のヌシがかかった',2200);
+  msg('ヌシの予感……\n重さが違う！',2400);
  }else{SND.hook();vib(120);msg(cnt>1?'ヒット！\n'+cnt+'匹かかった！':'ヒット！',1000)}
  panel('fight');
 }
@@ -1039,12 +1041,12 @@ function update(dt,now){
   /* ジャンプの瞬間に糸がゆるんでいるとフックが外れる */
   if(fs==='jump'&&!S.jumpChk&&now-S.jumpAt>350){S.jumpChk=true;if(S.T<22){lost('ジャンプで外れた…\n糸をゆるめないで');return}}
   /* イカは速く巻きすぎると身切れする */
-  if(fs==='squid'){if(S.rate>4.2)S.cut+=dt;else S.cut=Math.max(0,S.cut-dt);if(S.cut>.8){lost('身切れ…\nイカは速く巻きすぎると外れる');return}}
+  if(fs==='squid'){if(S.rate>4.2)S.cut+=dt;else S.cut=Math.max(0,S.cut-dt);if(S.cut>.8){lost(S.hide?'身切れ…\n速く巻きすぎた':'身切れ…\nイカは速く巻きすぎると外れる');return}}
   const T=Math.min(100,S.T);
   setBar(T,T>85?'#ff5a4e':T>60?'#ffd34d':'#5fe08a');
   $('dist').innerHTML=Math.max(0,S.D).toFixed(1)+'<small>m</small>';
   const arrow=S.dir<0?'魚が右へ！ ← 左に'+TX('傾けろ','ドラッグ'):'魚が左へ！ 右に'+TX('傾けろ','ドラッグ')+' →';
-  $('fmsg').textContent=(S.nushi?'【ヌシ】':'')+(S.spurt?'ラストスパート！全力で巻け！！':S.run&&S.mode==='stick'?(S.rate>2.2?'はがれてきた！そのまま全力！':'張りついてる！全力で引きはがせ！'):S.run?(hold?'耐えてる！そのまま巻け！':arrow):fs==='squid'&&S.rate>3.5?'イカはやさしく一定に！':S.slack>1?'糸がゆるんでる！巻いて！':T>85?'切れそう！ゆっくり！':S.rate>3?'高速巻き！その調子！':'ぐるぐる巻け！');
+  $('fmsg').textContent=(S.nushi?'【ヌシ】':'')+(S.spurt?'ラストスパート！全力で巻け！！':S.run&&S.mode==='stick'?(S.rate>2.2?'はがれてきた！そのまま全力！':'張りついてる！全力で引きはがせ！'):S.run?(hold?'耐えてる！そのまま巻け！':arrow):fs==='squid'&&S.rate>3.5?(S.hide?'やさしく一定に巻け！':'イカはやさしく一定に！'):S.slack>1?'糸がゆるんでる！巻いて！':T>85?'切れそう！ゆっくり！':S.rate>3?'高速巻き！その調子！':'ぐるぐる巻け！');
   $('fmsg').style.color=S.spurt?'#ffd34d':S.run&&S.mode==='stick'?'#ffd34d':S.run?(hold?'#5fe08a':'#ff8a80'):fs==='squid'&&S.rate>3.5?'#ff8a80':T>85?'#ff8a80':'#fff';
   if(S.T>=100)lost('ブチッ！\n糸が切れた…',SND.snap);
   else if(S.slack>2.5)lost('糸がゆるんで\n外れた…');
