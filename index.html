@@ -145,7 +145,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.15-43';
+const VERSION='2026.12.16-44';
 /* ===== 調整用の設定(ここを変えるだけでバランス調整できる) ===== */
 const CFG={
  SAVE_GEN:'2',        /* 図鑑データの世代。全員の記録をリセットしたいときは数字を1つ上げる */
@@ -844,12 +844,18 @@ function showMis(){const st=misState();const d=st.done.filter(Boolean).length;$(
 function openMis(){
  const st=misState();MIS=makeMissions(st.day);
  $('misBody').innerHTML=MIS.map((m,i)=>{const p=Math.min(m.n,st.p[i]),ok=st.done[i];
-  return '<div style="text-align:left;background:'+(ok?'#e6f9ec':'#eef4f8')+';border-radius:12px;padding:10px;margin:8px 0"><b>'+(ok?'✓ ':'')+m.t+'</b>'+
+  return '<div style="text-align:left;background:'+(ok?'#e6f9ec':'#eef4f8')+';border-radius:12px;padding:10px;margin:8px 0"><b>'+(ok?'✓ ':'')+misText(m,ok)+'</b>'+
    '<div class="bar" style="background:#dfe8ef;margin-top:6px;height:10px"><i style="display:block;height:100%;width:'+(p/m.n*100)+'%;background:'+(ok?'#1a9a50':'#1673a8')+';border-radius:8px"></i></div>'+
    '<span class="note">'+p+' / '+m.n+' ・ ごほうび:特製エサ5投'+(m.f?'<br>ヒント:'+m.f.p.split('').map(c=>SPOTS[c].n).join('・')+' / '+m.f.r.split('').map(c=>RIGS[c].n).join('・')+' / '+TMN[m.f.tm]:'')+'</span></div>'}).join('')+
   '<p class="note" style="text-align:left">3つ全部クリアすると、さらに特製エサ10投。特製エサは投げるたびに1つ使い、まだ釣っていない魚と★3以上の魚が2倍出やすくなります。お題は毎日0時に変わり、みんな同じお題です。</p>'+
   '<p style="font-weight:800">特製エサ 残り '+bait()+'投</p>';
  $('misOv').classList.remove('hide');
+}
+/* お題:まだ釣っていない魚は名前を伏せる(クリアしたら名前を出す) */
+function misText(m,ok){
+ if(!m.f||ok||cnt(m.f.n))return m.t;
+ const who='まだ見ぬ'+'★'.repeat(m.f.t)+'の魚';
+ return m.k==='fish'?who+'を'+m.n+'匹釣る':who+'を'+m.th+'cm以上で釣る';
 }
 /* 釣果をお題に反映 */
 function misProgress(f,n,size,ctx){
@@ -883,15 +889,15 @@ const ACH=[
  {id:'z30',t:'生き物博士',d:'図鑑を30種そろえる',g:()=>[found(),30]},
  {id:'z50',t:'海の物知り',d:'図鑑を50種そろえる',g:()=>[found(),50]},
  {id:'zall',t:'大阪湾マスター',d:'図鑑をコンプリートする',g:()=>[found(),FISH.length]},
- {id:'gashira',t:'ガシラ名人',d:'カサゴ(ガシラ)を50匹釣る',g:()=>[cnt('カサゴ'),50]},
- {id:'gaccho',t:'ガッチョ職人',d:'ネズミゴチ(ガッチョ)を30匹釣る',g:()=>[cnt('ネズミゴチ'),30]},
- {id:'aji',t:'アジング王',d:'マアジを100匹釣る',g:()=>[cnt('マアジ'),100]},
- {id:'chinu',t:'チヌ師',d:'クロダイ(チヌ)を10匹釣る',g:()=>[cnt('クロダイ'),10]},
- {id:'tachi',t:'タチウオ名人',d:'タチウオを30匹釣る',g:()=>[cnt('タチウオ'),30]},
- {id:'aomono',t:'青物ハンター',d:'ブリ・カンパチ・サワラ・シイラを合計10匹',g:()=>[sumCnt(['ブリ','カンパチ','サワラ','シイラ']),10]},
- {id:'tako',t:'タコ名人',d:'マダコを10匹釣る',g:()=>[cnt('マダコ'),10]},
- {id:'ika',t:'エギンガー',d:'イカを合計20杯釣る',g:()=>[sumCnt(['アオリイカ','コウイカ','ヤリイカ']),20]},
- {id:'doku',t:'毒魚マイスター',d:'クサフグ・ハオコゼ・ゴンズイ・アイゴ・ミノカサゴ・アカエイをすべて釣る',g:()=>[['クサフグ','ハオコゼ','ゴンズイ','アイゴ','ミノカサゴ','アカエイ'].filter(n=>cnt(n)).length,6]},
+ {id:'gashira',fish:['カサゴ'],hd:'岩陰にひそむ、トゲだらけの赤い根魚を50匹釣る',t:'ガシラ名人',d:'カサゴ(ガシラ)を50匹釣る',g:()=>[cnt('カサゴ'),50]},
+ {id:'gaccho',fish:['ネズミゴチ'],hd:'砂の上でじっとしている、ぬるぬるの小さな魚を30匹釣る',t:'ガッチョ職人',d:'ネズミゴチ(ガッチョ)を30匹釣る',g:()=>[cnt('ネズミゴチ'),30]},
+ {id:'aji',fish:['マアジ'],hd:'群れで回ってくる、銀色の小さな人気者を100匹釣る',t:'アジング王',d:'マアジを100匹釣る',g:()=>[cnt('マアジ'),100]},
+ {id:'chinu',fish:['クロダイ'],hd:'防波堤の黒い主。用心深い銀黒の魚を10匹釣る',t:'チヌ師',d:'クロダイ(チヌ)を10匹釣る',g:()=>[cnt('クロダイ'),10]},
+ {id:'tachi',fish:['タチウオ'],hd:'夜の海できらめく、銀色の刀のような魚を30匹釣る',t:'タチウオ名人',d:'タチウオを30匹釣る',g:()=>[cnt('タチウオ'),30]},
+ {id:'aomono',fish:['ブリ','カンパチ','サワラ','シイラ'],hd:'沖を駆ける、青い背中の回遊魚たちを合計10匹釣る',t:'青物ハンター',d:'ブリ・カンパチ・サワラ・シイラを合計10匹',g:()=>[sumCnt(['ブリ','カンパチ','サワラ','シイラ']),10]},
+ {id:'tako',fish:['マダコ'],hd:'8本の腕で岩にはりつく、海底の忍者を10匹釣る',t:'タコ名人',d:'マダコを10匹釣る',g:()=>[cnt('マダコ'),10]},
+ {id:'ika',fish:['アオリイカ','コウイカ','ヤリイカ'],hd:'墨を吐いて逃げる、10本足の泳ぎ手たちを合計20匹釣る',t:'エギンガー',d:'イカを合計20杯釣る',g:()=>[sumCnt(['アオリイカ','コウイカ','ヤリイカ']),20]},
+ {id:'doku',fish:['クサフグ','ハオコゼ','ゴンズイ','アイゴ','ミノカサゴ','アカエイ'],hd:'毒を隠し持つ6種をすべて釣る',t:'毒魚マイスター',d:'クサフグ・ハオコゼ・ゴンズイ・アイゴ・ミノカサゴ・アカエイをすべて釣る',g:()=>[['クサフグ','ハオコゼ','ゴンズイ','アイゴ','ミノカサゴ','アカエイ'].filter(n=>cnt(n)).length,6]},
  {id:'bay',t:'防波堤の常連',d:'防波堤で200匹釣る',g:()=>[STAT.spot.b,200]},
  {id:'iso',t:'磯の猛者',d:'磯で100匹釣る',g:()=>[STAT.spot.i,100]},
  {id:'beach',t:'投げ師',d:'砂浜で100匹釣る',g:()=>[STAT.spot.s,100]},
@@ -907,15 +913,20 @@ const ACH=[
  {id:'stick',t:'根こそぎ',d:'張りつく魚を20匹引きはがす',g:()=>[STAT.fs.stick||0,20]},
  {id:'jump',t:'ジャンプ封じ',d:'ジャンプする魚を10匹釣る',g:()=>[STAT.fs.jump||0,10]},
  {id:'speed',t:'爆速リール',d:'ファイト中に5回転/秒を超える',g:()=>[Math.floor(STAT.maxR*10)/10,5]},
- {id:'manbou',t:'漂流の友',d:'マンボウを釣る',g:()=>[cnt('マンボウ'),1]},
- {id:'ryugu',t:'深海の使者に会った者',d:'リュウグウノツカイを釣る',g:()=>[cnt('リュウグウノツカイ'),1]},
- {id:'coela',t:'古代の探求者',d:'シーラカンスを釣る',g:()=>[cnt('シーラカンス'),1]},
- {id:'kajiki',t:'伝説の釣り師',d:'カジキを釣る',g:()=>[cnt('カジキ'),1]},
+ {id:'manbou',fish:['マンボウ'],hd:'大海原をぷかぷか漂う、のんびり屋の巨体を釣る',t:'漂流の友',d:'マンボウを釣る',g:()=>[cnt('マンボウ'),1]},
+ {id:'ryugu',fish:['リュウグウノツカイ'],hd:'深い海から現れるという、銀と紅の長い使者を釣る',t:'深海の使者に会った者',d:'リュウグウノツカイを釣る',g:()=>[cnt('リュウグウノツカイ'),1]},
+ {id:'coela',fish:['シーラカンス'],hd:'「生きた化石」と呼ばれる、太古の海の生き残りを釣る',t:'古代の探求者',d:'シーラカンスを釣る',g:()=>[cnt('シーラカンス'),1]},
+ {id:'kajiki',fish:['カジキ'],hd:'剣のような口をもつ、大海原の王者を釣る',t:'伝説の釣り師',d:'カジキを釣る',g:()=>[cnt('カジキ'),1]},
  {id:'mis10',t:'お題ハンター',d:'お題を10個クリアする',g:()=>[STAT.mis,10]},
  {id:'misall7',t:'皆勤賞',d:'お題を3つ全部クリアした日が7日',g:()=>[STAT.misAll,7]},
  {id:'streak7',t:'毎日釣り人',d:'7日連続で釣りに行く',g:()=>[STAT.streak,7]}
 ];
 let ACHS={};try{ACHS=JSON.parse(ls('furifuri_ach')||'{}')}catch(e){}
+/* まだ釣っていない魚の名前は出さず、二つ名でにおわせる。複数の魚が対象なら、釣った魚だけ名前を出す */
+function achDesc(a){
+ if(!a.fish||ACHS[a.id]||a.fish.every(n=>cnt(n)))return a.d;
+ return a.hd+(a.fish.length>1?'('+a.fish.map(n=>cnt(n)?n:'？？？').join('・')+')':'');
+}
 function checkAch(){const got=[];ACH.forEach(a=>{if(ACHS[a.id])return;const [v,n]=a.g();if(v>=n){ACHS[a.id]=todayKey();got.push(a)}});if(got.length)ls('furifuri_ach',JSON.stringify(ACHS));return got}
 /* ---- 実績・記録・称号・エサ・お題をネットにも保存する ----
    記録と実績は多いほう、エサ・お題・称号は最後に変えたほう(xt が新しいほう)を残す */
@@ -938,7 +949,7 @@ const myTitle=()=>{const id=ls('furifuri_title');const a=ACH.find(x=>x.id===id&&
 function openAch(){
  const nGot=ACH.filter(a=>ACHS[a.id]).length,cur=ls('furifuri_title');
  $('achBody').innerHTML='<p class="note">獲得した称号をタップすると、タイトル画面に表示する称号に設定できます</p><p style="font-weight:800">獲得 '+nGot+' / '+ACH.length+'</p>'+
-  ACH.map(a=>{const [v,n]=a.g(),ok=ACHS[a.id];return '<button class="spot'+(ok?'':' lock')+'" data-a="'+a.id+'" '+(ok?'':'disabled')+' style="'+(cur===a.id&&ok?'background:#fff1c2;box-shadow:0 4px 0 #d9b34a':'')+'"><b style="font-size:16px">'+(ok?'【'+a.t+'】':'？？？')+(cur===a.id&&ok?' 設定中':'')+'</b><span>'+a.d+'</span><span>'+Math.min(v,n)+' / '+n+'</span></button>'}).join('');
+  ACH.map(a=>{const [v,n]=a.g(),ok=ACHS[a.id];return '<button class="spot'+(ok?'':' lock')+'" data-a="'+a.id+'" '+(ok?'':'disabled')+' style="'+(cur===a.id&&ok?'background:#fff1c2;box-shadow:0 4px 0 #d9b34a':'')+'"><b style="font-size:16px">'+(ok?'【'+a.t+'】':'？？？')+(cur===a.id&&ok?' 設定中':'')+'</b><span>'+achDesc(a)+'</span><span>'+Math.min(v,n)+' / '+n+'</span></button>'}).join('');
  $('achBody').querySelectorAll('.spot[data-a]').forEach(b=>b.onclick=()=>{ls('furifuri_title',b.dataset.a);touchX();renderTitle();openAch();if(PNAME)sync('sync')});
  $('achOv').classList.remove('hide');
 }
