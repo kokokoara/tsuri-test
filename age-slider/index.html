@@ -22,7 +22,7 @@ h1{font-size:22px;font-weight:800;letter-spacing:.02em}
 h1 b{color:var(--acc)}
 header small{color:var(--sub);font-size:13px}
 </style>
-<header><h1>年齢<b>スライダー</b></h1><small>試作版 v4</small></header>
+<header><h1>年齢<b>スライダー</b></h1><small>試作版 v5</small></header>
 
 <style>
 .stage{position:relative;width:100%;max-width:520px;aspect-ratio:3/4;max-height:62dvh;background:#000;border-radius:22px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
@@ -32,6 +32,7 @@ header small{color:var(--sub);font-size:13px}
 .badge.orig{color:var(--acc)}
 .noface{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:14px;color:#fff;text-shadow:0 1px 4px #000}
 #cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 35%,#3b2f52,#15121c 70%)}
+#cover[hidden],.noface[hidden]{display:none}
 #cover p{color:var(--sub);font-size:14px;max-width:300px}
 #go{background:var(--acc);color:#1d1400;font-weight:800;font-size:18px;padding:14px 34px;border-radius:999px;min-height:52px}
 #go:disabled{opacity:.5}
