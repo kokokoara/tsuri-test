@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>年齢スライダー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#15121c;--ink:#f6f2ea;--sub:#a8a1b6;--acc:#ffb547;--card:#231f2d;--line:#3a3448}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:max(10px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom));-webkit-user-select:none;user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+</style>
+</head>
+<body>
+<style>
+header{width:100%;max-width:520px;display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px}
+h1{font-size:22px;font-weight:800;letter-spacing:.02em}
+h1 b{color:var(--acc)}
+header small{color:var(--sub);font-size:13px}
+</style>
+<header><h1>年齢<b>スライダー</b></h1><small>試作版</small></header>
+
+<style>
+.stage{position:relative;width:100%;max-width:520px;aspect-ratio:3/4;max-height:62dvh;background:#000;border-radius:22px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+#c{width:100%;height:100%;object-fit:cover;display:block}
+#v{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
+.badge{position:absolute;left:14px;top:12px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:4px 14px;border-radius:999px;font-weight:800;font-size:26px;line-height:1.3}
+.badge.orig{color:var(--acc)}
+.noface{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:14px;color:#fff;text-shadow:0 1px 4px #000}
+#cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 35%,#3b2f52,#15121c 70%)}
+#cover p{color:var(--sub);font-size:14px;max-width:300px}
+#go{background:var(--acc);color:#1d1400;font-weight:800;font-size:18px;padding:14px 34px;border-radius:999px;min-height:52px}
+#go:disabled{opacity:.5}
+#msg{min-height:1.5em;color:var(--ink)}
+</style>
+<div class="stage">
+  <video id="v" playsinline muted autoplay></video>
+  <canvas id="c"></canvas>
+  <div class="badge" id="badge">いまの顔</div>
+  <div class="noface" id="noface" hidden>顔が見つかりません。正面を向いてください</div>
+  <div id="cover">
+    <svg width="86" height="86" viewBox="0 0 86 86" aria-hidden="true"><circle cx="43" cy="43" r="40" fill="none" stroke="#ffb547" stroke-width="4"/><circle cx="31" cy="38" r="4" fill="#f6f2ea"/><circle cx="55" cy="38" r="4" fill="#f6f2ea"/><path d="M29 56q14 10 28 0" fill="none" stroke="#f6f2ea" stroke-width="4" stroke-linecap="round"/><path d="M22 26q6-5 12-2M64 26q-6-5-12-2M18 47l6 2M68 47l-6 2" stroke="#a8a1b6" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
+    <button id="go">カメラを起動</button>
+    <div id="msg"></div>
+    <p>映像はこの端末の中だけで処理します。送信・保存はしません。</p>
+  </div>
+</div>
+
+<style>
+.panel{width:100%;max-width:520px;margin-top:12px;display:grid;gap:12px}
+.slider{background:var(--card);border-radius:18px;padding:12px 16px 10px}
+.slider label{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);margin-bottom:2px}
+input[type=range]{width:100%;height:44px;-webkit-appearance:none;appearance:none;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#7fd3ff,#f6f2ea 17%,#ffb547 60%,#b06a3b)}
+input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#7fd3ff,#f6f2ea 17%,#ffb547 60%,#b06a3b)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-10px;border-radius:50%;background:#fff;border:4px solid var(--acc);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:4px solid var(--acc)}
+input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{flex:1 1 0;background:var(--card);border-radius:12px;min-height:44px;font-weight:800;font-size:15px;box-shadow:inset 0 0 0 1px var(--line)}
+.chips button.on{background:var(--acc);color:#1d1400;box-shadow:none}
+.acts{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+.acts button{background:var(--card);border-radius:14px;min-height:52px;font-size:15px;box-shadow:inset 0 0 0 1px var(--line)}
+#hold{background:#2f2840;touch-action:none}
+#hold.on{background:var(--acc);color:#1d1400}
+#mesh.on{box-shadow:inset 0 0 0 2px var(--acc)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+<div class="panel">
+  <div class="slider">
+    <label for="age"><span>若く</span><span>年を重ねる</span></label>
+    <input id="age" type="range" min="-10" max="50" step="1" value="0" aria-label="年齢の変化">
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="acts">
+    <button id="hold">長押しで「いま」と比較</button>
+    <button id="shot">撮影</button>
+    <button id="mesh">点を表示</button>
+  </div>
+</div>
+
+<style>
+#modal{position:fixed;inset:0;background:rgba(10,8,14,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;z-index:9}
+#modal[hidden]{display:none}
+#modal img{max-width:100%;max-height:70dvh;border-radius:16px}
+#modal p{color:var(--sub);font-size:14px}
+#modal .row{display:flex;gap:10px}
+#modal a,#modal button{background:var(--card);color:var(--ink);text-decoration:none;padding:12px 22px;border-radius:999px;min-height:44px;box-shadow:inset 0 0 0 1px var(--line)}
+#modal a{background:var(--acc);color:#1d1400;font-weight:800;box-shadow:none}
+</style>
+<div id="modal" hidden>
+  <img id="shotImg" alt="撮影した画像">
+  <p>画像を長押しして保存できます</p>
+  <div class="row"><a id="dl" download="age-slider.jpg">保存</a><button id="close">閉じる</button></div>
+</div>
+
+<script type="module">
+{
+const BASE = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+
+const $ = id => document.getElementById(id);
+const video = $("v"), cv = $("c"), ctx = cv.getContext("2d");
+const off = document.createElement("canvas"), oc = off.getContext("2d");
+const tiny = document.createElement("canvas"), tc = tiny.getContext("2d");
+
+// 顔メッシュの番号(MediaPipe Face Mesh 468点)
+const FO = [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
+const EYE_A = [33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246];
+const EYE_B = [263,249,390,373,374,380,381,382,362,398,384,385,386,387,388,466];
+const LIPS = [61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185];
+const BROW_A = [70,63,105,66,107,55,65,52,53,46];
+const BROW_B = [300,293,334,296,336,285,295,282,283,276];
+// シミの位置(頬・こめかみの点の近く)
+const SPOTS = [[50,.2,-.3],[101,-.3,.1],[118,.1,.4],[205,.4,.2],[280,-.2,-.3],[330,.3,.1],[347,-.1,.4],[425,-.4,.2],[67,.2,.3],[297,-.2,.3],[187,.3,-.2],[411,-.3,-.2]];
+
+let lm = null, prev = null, landmarker = null, lastT = -1;
+let age = 0, showOrig = false, showMesh = false;
+let u = [1,0], v = [0,-1], fw = 100, fh = 120;
+
+const setMsg = t => { $("msg").textContent = t; };
+const P = i => lm[i];
+const lerp = (a,b,t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t];
+const add = (a,d,s) => [a[0]+d[0]*s, a[1]+d[1]*s];
+const dist = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
+const unit = (a,b) => { const d = dist(a,b) || 1; return [(b[0]-a[0])/d, (b[1]-a[1])/d]; };
+const rot = (d,r) => [d[0]*Math.cos(r)-d[1]*Math.sin(r), d[0]*Math.sin(r)+d[1]*Math.cos(r)];
+const ramp = (x,a,b) => Math.max(0, Math.min(1, (x-a)/(b-a)));
+
+function poly(c, idx){
+  c.beginPath();
+  idx.forEach((i,k) => { const p = lm[i]; k ? c.lineTo(p[0],p[1]) : c.moveTo(p[0],p[1]); });
+  c.closePath();
+}
+function drawVid(c, W, H){
+  c.save(); c.setTransform(-1,0,0,1,W,0); c.drawImage(video,0,0,W,H); c.restore();
+}
+
+// ---- 起動 ----
+async function start(){
+  $("go").disabled = true;
+  setMsg("カメラを準備中…");
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:720},height:{ideal:960}},audio:false});
+    video.srcObject = stream;
+    await video.play();
+  }catch(e){
+    const inFrame = window.self !== window.top;
+    const why = {
+      NotAllowedError: inFrame ? "プレビュー画面の中ではカメラを使えません。GitHub Pages などのURLで直接開いてください。" : "カメラが許可されていません。ブラウザのカメラ設定を「許可」にしてください。",
+      NotFoundError: "カメラが見つかりません。カメラ付きの端末で開いてください。",
+      NotReadableError: "カメラが他のアプリで使用中です。ほかのアプリを閉じてください。",
+      SecurityError: "https のページで開く必要があります。"
+    }[e.name];
+    setMsg((why || (location.protocol !== "https:" ? "https のページで開いてください。" : "カメラを使えませんでした。")) + `(${e.name || "不明なエラー"})`);
+    $("go").disabled = false;
+    return;
+  }
+  setMsg("顔認識を読み込み中…(初回は数秒)");
+  try{
+    const { FilesetResolver, FaceLandmarker } = await import(BASE + "/vision_bundle.mjs");
+    const files = await FilesetResolver.forVisionTasks(BASE + "/wasm");
+    const opts = d => ({ baseOptions:{ modelAssetPath:MODEL, delegate:d }, runningMode:"VIDEO", numFaces:1 });
+    try{ landmarker = await FaceLandmarker.createFromOptions(files, opts("GPU")); }
+    catch(e){ landmarker = await FaceLandmarker.createFromOptions(files, opts("CPU")); }
+  }catch(e){
+    setMsg("顔認識の読み込みに失敗しました。通信環境を確認して再読み込みしてください。");
+    return;
+  }
+  $("cover").hidden = true;
+  requestAnimationFrame(loop);
+}
+
+// ---- 毎フレーム ----
+function loop(){
+  const W = video.videoWidth, H = video.videoHeight;
+  if(W && (cv.width !== W || cv.height !== H)){ cv.width = off.width = W; cv.height = off.height = H; }
+  if(W && video.currentTime !== lastT){
+    lastT = video.currentTime;
+    const r = landmarker.detectForVideo(video, performance.now());
+    const f = r.faceLandmarks && r.faceLandmarks[0];
+    if(f){
+      const pts = f.map(p => [(1-p.x)*W, p.y*H]); // 鏡写しに合わせる
+      if(prev && prev.length === pts.length) for(let i=0;i<pts.length;i++){
+        pts[i][0] = prev[i][0]*.45 + pts[i][0]*.55;
+        pts[i][1] = prev[i][1]*.45 + pts[i][1]*.55;
+      }
+      lm = prev = pts;
+    }else{ lm = prev = null; }
+    $("noface").hidden = !!lm;
+  }
+  if(W) render(W, H);
+  requestAnimationFrame(loop);
+}
+
+function render(W, H){
+  ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+  drawVid(ctx, W, H);
+  if(!lm) return;
+  u = unit(P(234), P(454)); v = unit(P(152), P(10));
+  fw = dist(P(234), P(454)); fh = dist(P(152), P(10));
+  if(!showOrig){
+    if(age < 0) younger(W, H, -age/10);
+    if(age > 0) older(W, H, age);
+  }
+  if(showMesh) mesh();
+}
+
+// ---- 若くする:肌をなめらかに・明るく ----
+function younger(W, H, y){
+  const s = 7;
+  tiny.width = Math.ceil(W/s); tiny.height = Math.ceil(H/s);
+  tc.drawImage(cv, 0, 0, tiny.width, tiny.height);
+  oc.globalCompositeOperation = "source-over"; oc.globalAlpha = 1;
+  oc.clearRect(0,0,W,H);
+  oc.imageSmoothingEnabled = true;
+  oc.drawImage(tiny, 0, 0, W, H);
+  oc.globalCompositeOperation = "screen";
+  oc.fillStyle = "rgba(255,228,220,.14)"; oc.fillRect(0,0,W,H);
+  cutFeatures(oc);
+  ctx.save(); poly(ctx, FO); ctx.clip();
+  ctx.globalAlpha = .8*y; ctx.drawImage(off, 0, 0);
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+function cutFeatures(c){
+  c.globalCompositeOperation = "destination-out";
+  c.save(); c.shadowColor = "#000"; c.shadowBlur = fw*.025; c.fillStyle = "#000";
+  for(const ids of [EYE_A, EYE_B, LIPS, BROW_A, BROW_B]){ poly(c, ids); c.fill(); }
+  c.restore();
+}
+
+// ---- 年を重ねる ----
+function older(W, H, a){
+  const t = a/50;
+  // 1. 肌のくすみ
+  ctx.save(); poly(ctx, FO); ctx.clip();
+  ctx.globalCompositeOperation = "saturation"; ctx.globalAlpha = .4*t;
+  ctx.fillStyle = "#808080"; ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = .22*t;
+  ctx.fillStyle = "#b39a8a"; ctx.fillRect(0,0,W,H);
+  ctx.restore();
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+
+  // 2. 白髪(顔の上〜横の範囲を灰色に)
+  const h = ramp(a, 12, 45);
+  if(h > 0) greyHair(W, H, h);
+
+  // 3. シワ
+  const lw = fw*.0055;
+  ctx.lineCap = "round";
+
+  // 目の下
+  const ue = ramp(a, 2, 25);
+  for(const [o,i,lo] of [[33,133,145],[263,362,374]]){
+    const O = P(o), I = P(i), L = P(lo), eh = dist(O,I)*.35;
+    const p0 = add(I,v,-eh*.7), p1 = add(O,v,-eh*.55), cp = add(L,v,-eh*1.7);
+    crease(p0, cp, p1, lw, .55*ue);
+    const b = ramp(a, 25, 45);
+    if(b) crease(add(p0,v,-eh*.5), add(cp,v,-eh*.9), add(p1,v,-eh*.5), lw*.8, .35*b);
+  }
+  // おでこの横ジワ
+  const brow = lerp(P(105), P(334), .5), top = P(10);
+  [[.28,.30],[.48,.27],[.68,.22]].forEach(([f,wd],k) => {
+    const al = ramp(a, 5+k*7, 30+k*7);
+    if(!al) return;
+    const c = lerp(brow, top, f);
+    crease(add(c,u,-fw*wd), add(c,v,fh*.03), add(c,u,fw*wd), lw*1.1, .6*al);
+  });
+  // 眉間
+  const gl = ramp(a, 15, 40);
+  if(gl){
+    const g = lerp(P(107), P(336), .5);
+    for(const sd of [-1,1]){
+      const b0 = add(g,u,sd*fw*.03);
+      crease(add(b0,v,-fh*.01), add(add(b0,v,fh*.03),u,-sd*fw*.008), add(b0,v,fh*.07), lw, .55*gl);
+    }
+  }
+  // 目尻(カラスの足あと)
+  const cf = ramp(a, 8, 35);
+  if(cf) for(const [o,i] of [[33,133],[263,362]]){
+    const O = P(o), d = unit(P(i), O), s = add(O,d,fw*.022);
+    [-.45,0,.45].forEach((r,k) => {
+      const dd = rot(d,r), len = fw*(.05 + .025*cf)*(k===1?1.1:.85);
+      const e = add(s,dd,len), m = add(lerp(s,e,.5), rot(dd,Math.PI/2), len*.08);
+      crease(s, m, e, lw*.8, .5*cf);
+    });
+  }
+  // ほうれい線・マリオネットライン
+  const mc = lerp(P(61), P(291), .5);
+  const nl = ramp(a, 10, 40), ml = ramp(a, 22, 48);
+  for(const [n,m,j] of [[129,61,172],[358,291,397]]){
+    const N = P(n), M = P(m), out = unit(mc, M);
+    const p0 = add(N,out,fw*.02), p1 = add(add(M,out,fw*.045),v,-fh*.045);
+    if(nl) crease(p0, add(lerp(p0,p1,.5),out,fw*.03), p1, lw*1.6, .7*nl);
+    if(ml){
+      const q0 = add(M,out,fw*.02), q1 = lerp(M, P(j), .5);
+      crease(q0, add(lerp(q0,q1,.5),out,fw*.01), q1, lw*1.2, .5*ml);
+    }
+  }
+  // 頬のたるみの影
+  const jw = ramp(a, 25, 50);
+  if(jw){
+    ctx.globalCompositeOperation = "multiply";
+    for(const [m,j] of [[61,172],[291,397]]){
+      const c = lerp(P(j), P(m), .4), r = fw*.13;
+      const g = ctx.createRadialGradient(c[0],c[1],0,c[0],c[1],r);
+      g.addColorStop(0, `rgba(120,90,80,${.35*jw})`); g.addColorStop(1, "rgba(120,90,80,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c[0],c[1],r,0,7); ctx.fill();
+    }
+  }
+  // シミ
+  const sp = ramp(a, 28, 50);
+  if(sp){
+    ctx.globalCompositeOperation = "multiply";
+    SPOTS.forEach(([i,dx,dy],k) => {
+      if(k/SPOTS.length > sp) return;
+      const c = add(add(P(i),u,dx*fw*.06),v,dy*fh*.05), r = fw*(.007 + (k%3)*.003);
+      const g = ctx.createRadialGradient(c[0],c[1],0,c[0],c[1],r);
+      g.addColorStop(0, `rgba(140,95,70,${.5*sp})`); g.addColorStop(1, "rgba(140,95,70,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c[0],c[1],r,0,7); ctx.fill();
+    });
+  }
+  ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+}
+
+// シワ1本:暗い線+すぐ下に明るい線で「溝」に見せる
+function crease(p0, cp, p1, w, al){
+  if(al <= 0) return;
+  ctx.save();
+  ctx.globalCompositeOperation = "multiply";
+  ctx.strokeStyle = `rgba(95,60,48,${al})`;
+  ctx.shadowColor = `rgba(95,60,48,${al*.8})`; ctx.shadowBlur = w*2.5;
+  ctx.lineWidth = w;
+  ctx.beginPath(); ctx.moveTo(...p0); ctx.quadraticCurveTo(...cp, ...p1); ctx.stroke();
+  ctx.globalCompositeOperation = "screen";
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = `rgba(255,236,224,${al*.35})`;
+  ctx.lineWidth = w*.7;
+  const o = -w*1.1;
+  ctx.beginPath(); ctx.moveTo(...add(p0,v,o)); ctx.quadraticCurveTo(...add(cp,v,o), ...add(p1,v,o)); ctx.stroke();
+  ctx.restore();
+}
+
+function greyHair(W, H, h){
+  oc.globalCompositeOperation = "source-over"; oc.globalAlpha = 1;
+  oc.clearRect(0,0,W,H);
+  drawVid(oc, W, H);
+  oc.globalCompositeOperation = "saturation";
+  oc.fillStyle = "#888"; oc.fillRect(0,0,W,H);
+  oc.globalCompositeOperation = "screen";
+  oc.fillStyle = "rgba(205,205,210,.6)"; oc.fillRect(0,0,W,H);
+  oc.globalCompositeOperation = "destination-in";
+  const c = add(P(10), v, fh*.12), r = fw*.95;
+  const g = oc.createRadialGradient(c[0],c[1],0,c[0],c[1],r);
+  g.addColorStop(0, "#000"); g.addColorStop(.6, "#000"); g.addColorStop(1, "rgba(0,0,0,0)");
+  oc.fillStyle = g; oc.fillRect(0,0,W,H);
+  oc.globalCompositeOperation = "destination-out";
+  oc.save(); oc.shadowColor = "#000"; oc.shadowBlur = fw*.06; oc.fillStyle = "#000";
+  poly(oc, FO); oc.fill(); oc.restore();
+  // 眉も少し白く
+  const bw = ramp(h, .5, 1);
+  ctx.globalAlpha = .9*h; ctx.drawImage(off, 0, 0);
+  if(bw){
+    ctx.save(); ctx.globalCompositeOperation = "screen"; ctx.globalAlpha = .45*bw; ctx.fillStyle = "#bbb";
+    for(const ids of [BROW_A, BROW_B]){ poly(ctx, ids); ctx.fill(); }
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function mesh(){
+  ctx.fillStyle = "rgba(127,211,255,.8)";
+  for(const p of lm){ ctx.fillRect(p[0]-1, p[1]-1, 2, 2); }
+}
+
+// ---- 操作 ----
+const PRESETS = [-10,0,10,20,30,50];
+$("chips").innerHTML = PRESETS.map(p => `<button data-a="${p}">${p>0?"+"+p:p<0?"−"+(-p):"いま"}</button>`).join("");
+function setAge(a){
+  age = a; $("age").value = a;
+  $("badge").textContent = a === 0 ? "いまの顔" : (a > 0 ? `+${a}歳` : `−${-a}歳`);
+  $("badge").classList.remove("orig");
+  document.querySelectorAll("#chips button").forEach(b => b.classList.toggle("on", +b.dataset.a === a));
+}
+$("age").addEventListener("input", e => setAge(+e.target.value));
+$("chips").addEventListener("click", e => { const b = e.target.closest("button"); if(b) setAge(+b.dataset.a); });
+
+const hold = $("hold");
+const holdOn = e => { e.preventDefault(); showOrig = true; hold.classList.add("on"); $("badge").textContent = "いまの顔"; $("badge").classList.add("orig"); };
+const holdOff = () => { if(!showOrig) return; showOrig = false; hold.classList.remove("on"); setAge(age); };
+hold.addEventListener("pointerdown", holdOn);
+for(const ev of ["pointerup","pointerleave","pointercancel"]) hold.addEventListener(ev, holdOff);
+hold.addEventListener("contextmenu", e => e.preventDefault());
+
+$("mesh").addEventListener("click", () => { showMesh = !showMesh; $("mesh").classList.toggle("on", showMesh); });
+
+$("shot").addEventListener("click", () => {
+  if(!cv.width) return;
+  const url = cv.toDataURL("image/jpeg", .9);
+  $("shotImg").src = url; $("dl").href = url;
+  $("modal").hidden = false;
+});
+$("close").addEventListener("click", () => { $("modal").hidden = true; });
+
+$("go").addEventListener("click", start);
+setAge(0);
+}
+</script>
+</body>
+</html>
