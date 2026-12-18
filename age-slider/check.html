@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>年齢スライダー 動作チェック</title>
+<style>
+body{margin:0;background:#15121c;color:#f6f2ea;font:16px/1.6 system-ui,sans-serif;padding:16px}
+h1{font-size:20px;margin:0 0 4px}
+#clock{color:#ffb547;font-weight:700;font-size:18px}
+ol{padding-left:1.4em}
+li{margin:6px 0}
+.ok{color:#7fe3a0}.ng{color:#ff7b7b}.run{color:#ffb547}
+small{color:#a8a1b6}
+pre{white-space:pre-wrap;background:#231f2d;padding:10px;border-radius:10px;font-size:13px}
+</style>
+</head>
+<body>
+<h1>年齢スライダー 動作チェック</h1>
+<p>経過時間:<span id="clock">0.0</span>秒 <small>(この数字が止まったら、画面が固まっています)</small></p>
+<ol id="log"></ol>
+<pre id="env"></pre>
+<script type="module">
+{
+const BASE = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+const t0 = performance.now(), sec = () => ((performance.now()-t0)/1000).toFixed(1);
+setInterval(() => { document.getElementById("clock").textContent = sec(); }, 100);
+const log = document.getElementById("log");
+const pause = () => new Promise(r => setTimeout(r, 120));
+async function step(name, fn){
+  const li = document.createElement("li");
+  li.className = "run"; li.textContent = `${name} … 実行中(${sec()}秒〜)`;
+  log.appendChild(li);
+  await pause();
+  const s = performance.now();
+  try{
+    const r = await fn();
+    li.className = "ok"; li.textContent = `${name} … OK ${((performance.now()-s)/1000).toFixed(1)}秒 ${r || ""}`;
+    return true;
+  }catch(e){
+    li.className = "ng"; li.textContent = `${name} … 失敗:${e && e.message ? e.message : e}`;
+    return false;
+  }
+}
+document.getElementById("env").textContent =
+  `ブラウザ: ${navigator.userAgent}\nWebAssembly: ${typeof WebAssembly === "object" ? "あり" : "なし"}\nCPUコア数: ${navigator.hardwareConcurrency || "不明"}`;
+
+let mp, files;
+(async () => {
+  if(!await step("1. 顔認識モデルのダウンロード(Googleのサーバー)", async () => {
+    const r = await fetch(MODEL, {cache:"no-store"});
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    const b = await r.arrayBuffer();
+    return `(${(b.byteLength/1024/1024).toFixed(1)}MB)`;
+  })) return;
+  if(!await step("2. 部品の読み込み(jsDelivr)", async () => { mp = await import(BASE + "/vision_bundle.mjs"); })) return;
+  if(!await step("3. 部品の準備", async () => { files = await mp.FilesetResolver.forVisionTasks(BASE + "/wasm"); })) return;
+  await step("4. 顔認識の準備(CPU)", async () => {
+    const l = await mp.FaceLandmarker.createFromOptions(files, {baseOptions:{modelAssetPath:MODEL, delegate:"CPU"}, runningMode:"IMAGE", numFaces:1});
+    l.close();
+  });
+  await step("5. 顔認識の準備(GPU)", async () => {
+    const l = await mp.FaceLandmarker.createFromOptions(files, {baseOptions:{modelAssetPath:MODEL, delegate:"GPU"}, runningMode:"IMAGE", numFaces:1});
+    l.close();
+  });
+  const li = document.createElement("li"); li.textContent = "チェック完了"; log.appendChild(li);
+})();
+}
+</script>
+</body>
+</html>
