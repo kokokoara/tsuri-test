@@ -140,6 +140,31 @@ function drawVid(c, W, H){
   c.save(); c.setTransform(-1,0,0,1,W,0); c.drawImage(video,0,0,W,H); c.restore();
 }
 
+// ---- 顔認識の読み込み(ページを開いた時点で先に始める) ----
+let stage = "準備前", loading = null, camReady = false;
+const withTimeout = (p, ms, label) => Promise.race([p, new Promise((_, ng) => setTimeout(() => ng(new Error(label + "が" + ms/1000 + "秒以内に終わりませんでした")), ms))]);
+function show(s){ stage = s; if(camReady) setMsg(s); }
+function loadModel(){
+  if(loading) return loading;
+  loading = (async () => {
+    show("顔認識の部品を読み込み中…(1/3)");
+    const { FilesetResolver, FaceLandmarker } = await withTimeout(import(BASE + "/vision_bundle.mjs"), 30000, "部品の読み込み");
+    show("顔認識の部品を準備中…(2/3)");
+    const files = await withTimeout(FilesetResolver.forVisionTasks(BASE + "/wasm"), 30000, "部品の準備");
+    const opts = d => ({ baseOptions:{ modelAssetPath:MODEL, delegate:d }, runningMode:"VIDEO", numFaces:1 });
+    show("顔認識モデルを読み込み中…(3/3)");
+    try{
+      return await withTimeout(FaceLandmarker.createFromOptions(files, opts("GPU")), 12000, "GPUでの準備");
+    }catch(e){
+      show("顔認識モデルを読み込み中…(3/3・CPUで再挑戦)");
+      return await withTimeout(FaceLandmarker.createFromOptions(files, opts("CPU")), 40000, "モデルの読み込み");
+    }
+  })();
+  loading.catch(() => { loading = null; });
+  return loading;
+}
+loadModel().catch(() => {});
+
 // ---- 起動 ----
 async function start(){
   $("go").disabled = true;
@@ -148,6 +173,8 @@ async function start(){
     const stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:720},height:{ideal:960}},audio:false});
     video.srcObject = stream;
     await video.play();
+    camReady = true;
+    setMsg(stage);
   }catch(e){
     const inFrame = window.self !== window.top;
     const why = {
@@ -160,15 +187,11 @@ async function start(){
     $("go").disabled = false;
     return;
   }
-  setMsg("顔認識を読み込み中…(初回は数秒)");
   try{
-    const { FilesetResolver, FaceLandmarker } = await import(BASE + "/vision_bundle.mjs");
-    const files = await FilesetResolver.forVisionTasks(BASE + "/wasm");
-    const opts = d => ({ baseOptions:{ modelAssetPath:MODEL, delegate:d }, runningMode:"VIDEO", numFaces:1 });
-    try{ landmarker = await FaceLandmarker.createFromOptions(files, opts("GPU")); }
-    catch(e){ landmarker = await FaceLandmarker.createFromOptions(files, opts("CPU")); }
+    landmarker = await loadModel();
   }catch(e){
-    setMsg("顔認識の読み込みに失敗しました。通信環境を確認して再読み込みしてください。");
+    setMsg(`顔認識の読み込みに失敗しました(${stage})。${e && e.message ? e.message : e}`);
+    $("go").disabled = false;
     return;
   }
   $("cover").hidden = true;
@@ -181,8 +204,9 @@ function loop(){
   if(W && (cv.width !== W || cv.height !== H)){ cv.width = off.width = W; cv.height = off.height = H; }
   if(W && video.currentTime !== lastT){
     lastT = video.currentTime;
-    const r = landmarker.detectForVideo(video, performance.now());
-    const f = r.faceLandmarks && r.faceLandmarks[0];
+    let f = null;
+    try{ const r = landmarker.detectForVideo(video, performance.now()); f = r.faceLandmarks && r.faceLandmarks[0]; }
+    catch(e){ console.warn(e); }
     if(f){
       const pts = f.map(p => [(1-p.x)*W, p.y*H]); // 鏡写しに合わせる
       if(prev && prev.length === pts.length) for(let i=0;i<pts.length;i++){
