@@ -32,7 +32,7 @@ function norm_(v) {
 // 2つの図鑑データを合わせる(魚ごとに大きいほう・多いほうを残す)
 function merge_(a, b) {
   const out = {};
-  const keys = Object.keys(a || {}).concat(Object.keys(b || {})).slice(0, 120);
+  const keys = Array.from(new Set(Object.keys(a || {}).concat(Object.keys(b || {})))).slice(0, 300); // 重複を除いてから数える(以前は二重に数えて60種で止まっていた)
   keys.forEach(k => {
     const name = String(k).slice(0, 20);
     const x = (a && a[k]) || {}, y = (b && b[k]) || {};
@@ -54,7 +54,7 @@ function merge_(a, b) {
 function maxDeep_(a, b, depth) {
   const out = {};
   if (depth > 3) return out;
-  const keys = Object.keys(a || {}).concat(Object.keys(b || {})).slice(0, 200);
+  const keys = Array.from(new Set(Object.keys(a || {}).concat(Object.keys(b || {})))).slice(0, 200);
   keys.forEach(k => {
     const x = a && a[k], y = b && b[k];
     if ((x && typeof x === 'object') || (y && typeof y === 'object')) {
@@ -73,7 +73,7 @@ function maxDeep_(a, b, depth) {
 function mergeExtra_(a, b) {
   a = a || {}; b = b || {};
   const ach = {};
-  Object.keys(a.ach || {}).concat(Object.keys(b.ach || {})).slice(0, 200).forEach(k => {
+  Array.from(new Set(Object.keys(a.ach || {}).concat(Object.keys(b.ach || {})))).slice(0, 200).forEach(k => {
     const x = a.ach && a.ach[k], y = b.ach && b.ach[k];
     ach[String(k).slice(0, 30)] = x && y ? Math.min(Number(x), Number(y)) || x : (x || y);
   });

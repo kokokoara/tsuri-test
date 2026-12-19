@@ -145,7 +145,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.16-44';
+const VERSION='2026.12.19-45';
 /* ===== 調整用の設定(ここを変えるだけでバランス調整できる) ===== */
 const CFG={
  SAVE_GEN:'2',        /* 図鑑データの世代。全員の記録をリセットしたいときは数字を1つ上げる */
@@ -660,7 +660,10 @@ async function sync(action){
  try{
   const r=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:action||'sync',gen:CFG.SAVE_GEN,name:PNAME,save:action==='load'?{}:ZK,extra:action==='load'?undefined:extraOut()})});
   const d=await r.json();
-  if(d&&d.ok&&d.save){ZK=d.save;ls('furifuri_zk',JSON.stringify(ZK));
+  if(d&&d.ok&&d.save){
+   /* 保存(sync)のときは、サーバーの結果とスマホの図鑑を合わせる。サーバー側で記録が欠けても、スマホの記録を消さない */
+   if(action==='load')ZK=d.save;else{const m=Object.assign({},d.save);for(const k in ZK){const x=ZK[k],y=m[k];if(!y){m[k]=x;continue}const r=Object.assign({},y);['count','best','big','nushi'].forEach(q=>{const v=Math.max(+x[q]||0,+y[q]||0);if(v)r[q]=v});m[k]=r}ZK=m}
+   ls('furifuri_zk',JSON.stringify(ZK));
    if(d.extra&&typeof d.extra==='object')extraIn(d.extra,action==='load');
    showHud();return true}
  }catch(e){}
