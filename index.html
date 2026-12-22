@@ -149,7 +149,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.23-46';
+const VERSION='2026.12.23-47';
 /* ===== 調整用の設定(ここを変えるだけでバランス調整できる) ===== */
 const CFG={
  SAVE_GEN:'2',        /* 図鑑データの世代。全員の記録をリセットしたいときは数字を1つ上げる */
@@ -343,6 +343,24 @@ let SPOT=ls('furifuri_spot')||'b',RIG=ls('furifuri_rig')||'U',SPC=ls('furifuri_s
 if(!SPOTS[SPOT])SPOT='b';if(!SPOTS[SPOT].rigs.includes(RIG))RIG=SPOTS[SPOT].rigs[0];
 
 let S={st:'title'};
+/* ---------- 記録(ログインしている人だけ、サーバーに送る) ----------
+   スマホの環境:変わったときだけサーバーに1行追加 / 遊び方:1人1日1行にまとめる */
+let MPERM='未確認';
+function envInfo(){
+ const u=navigator.userAgent||'',m=(r)=>(u.match(r)||[])[1]||'';
+ const dev=/iPhone/.test(u)?'iPhone':/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'iPad':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Macintosh/.test(u)?'Mac':'その他';
+ const os=/iPhone|iPad|Macintosh/.test(u)&&m(/OS (\d+[_\d]*)/)?'iOS '+m(/OS (\d+[_\d]*)/).replace(/_/g,'.'):/Android/.test(u)?'Android '+m(/Android ([\d.]+)/):/Windows NT/.test(u)?'Windows '+m(/Windows NT ([\d.]+)/):/Mac OS X/.test(u)?'macOS '+m(/Mac OS X ([\d_]+)/).replace(/_/g,'.'):'';
+ const br=/Line\//.test(u)?'LINE':/Instagram/.test(u)?'Instagram':/FBAN|FBAV/.test(u)?'Facebook':/CriOS/.test(u)?'Chrome(iOS)':/FxiOS/.test(u)?'Firefox(iOS)':/EdgiOS|EdgA|Edg\//.test(u)?'Edge':/SamsungBrowser/.test(u)?'Samsung':/Chrome\//.test(u)?'Chrome':/Firefox\//.test(u)?'Firefox':/Safari\//.test(u)?'Safari':'その他';
+ let home=false;try{home=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){}
+ let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){}
+ return{dev,os,br,scr:screen.width+'x'+screen.height+'@'+(devicePixelRatio||1),lang:navigator.language||'',tz,home,
+  sensor:typeof DeviceMotionEvent!=='undefined',perm:MPERM,ctrl:(typeof CTRL!=='undefined'?CTRL:''),ua:u.slice(0,300)};
+}
+function dayRec(){const d=todayKey();let r=null;try{r=JSON.parse(localStorage.getItem('furifuri_day')||'null')}catch(e){}
+ if(!r||r.d!==d)r={d,ms:0,cast:0,lost:0,miss:0,sp:{},rg:{}};return r}
+function dayAdd(fn){try{const r=dayRec();fn(r);localStorage.setItem('furifuri_day',JSON.stringify(r))}catch(e){}}
+/* プレイ時間:画面が見えていて、タイトル画面以外にいる間だけ数える */
+setInterval(()=>{if(document.visibilityState==='visible'&&S.st!=='title')dayAdd(r=>r.ms+=10000)},10000);
 let LAST={n:'',k:0};
 let W=0,H=0;
 function resize(){const d=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
@@ -485,6 +503,7 @@ const HINTS=new Proxy(HINTS0,{get:(o,k)=>FG()?String(o[k]).replace('弱く振っ
 function ready(){S={st:'ready'};panel('hint');msg(TX('スマホを振って\nキャスト！','上にスワイプして\nキャスト！'));hint(HINTS[RIG]);showHud();
  if(SPOTS[SPOT].a==='h'&&!ls('furifuri_hira_tip')){ls('furifuri_hira_tip','1');setTimeout(()=>{if(S.st==='ready')msg('ようこそ'+HIRA.n+'へ！\n海の魚も川の魚も釣れる。\nときどき「珍品」も…？',3200)},1200)}}
 function cast(peak){
+ dayAdd(r=>{r.cast++;r.sp[SPOT]=(r.sp[SPOT]||0)+1;r.rg[RIG]=(r.rg[RIG]||0)+1});
  const power=Math.max(0,Math.min(1,(peak-FLICK)/1500)),[a,b]=RIGS[RIG].range;
  S={st:'casting',t0:performance.now(),power,dist:a+(b-a)*power,shake:0};
  SND.whoosh();msg('');hint('');
@@ -600,7 +619,8 @@ function hook(){
  }else{SND.hook();vib(120);msg(cnt>1?'ヒット！\n'+cnt+'匹かかった！':'ヒット！',1000)}
  panel('fight');
 }
-function miss(t,snd){
+function miss(t,snd,isLost){
+ dayAdd(r=>{if(isLost)r.lost++;else r.miss++});
  S.st='miss';panel('hint');msg(t);hint('');(snd||SND.miss)();
  setTimeout(()=>{if(S.st==='miss')ready()},2000);
 }
@@ -608,7 +628,7 @@ function miss(t,snd){
 function trail(){try{const t=JSON.parse(ls('furifuri_trail')||'null');return t&&t.spot===SPOT&&t.left>0?t:null}catch(e){return null}}
 function lost(t,snd){
  if(S.nushi){ls('furifuri_trail',JSON.stringify({spot:SPOT,fish:S.fish.n,left:CFG.TRAIL_CASTS}));t=t.split('\n')[0]+'\nヌシに逃げられた…\nまだ気配が残っている'}
- miss(t,snd);
+ miss(t,snd,true);
 }
 function recover(t){S.st='miss';panel('hint');msg(t);hint('');setTimeout(()=>{if(S.st==='miss')ready()},1400)}
 function caught(){
@@ -789,7 +809,7 @@ const normName=v=>String(v||'').normalize('NFKC').trim().slice(0,10);
 async function sync(action){
  if(!GAS_URL||!PNAME)return false;
  try{
-  const r=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:action||'sync',gen:CFG.SAVE_GEN,name:PNAME,save:action==='load'?{}:ZK,extra:action==='load'?undefined:extraOut()})});
+  const r=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:action||'sync',gen:CFG.SAVE_GEN,name:PNAME,save:action==='load'?{}:ZK,extra:action==='load'?undefined:extraOut(),env:envInfo(),day:dayRec()})});
   const d=await r.json();
   if(d&&d.ok&&d.save){
    /* 保存(sync)のときは、サーバーの結果とスマホの図鑑を合わせる。サーバー側で記録が欠けても、スマホの記録を消さない */
@@ -800,6 +820,9 @@ async function sync(action){
  }catch(e){}
  return false;
 }
+let lastHide=0;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden'||!PNAME||!GAS_URL||Date.now()-lastHide<60000)return;lastHide=Date.now();
+ try{fetch(GAS_URL,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'sync',gen:CFG.SAVE_GEN,name:PNAME,save:ZK,extra:extraOut(),env:envInfo(),day:dayRec()})})}catch(e){}});
 function renderMe(){
  $('rkMe').innerHTML=(PNAME?'<p style="margin:4px 0"><b>'+esc(PNAME)+'</b> でログイン中</p>':'<p class="note">ニックネームでログインすると、記録がランキングにのり、別のスマホでも続きから遊べます</p>')+
   '<div class="nm"><input id="nmIn" maxlength="10" placeholder="ニックネーム(本名はさけてね)" value=""><button id="nmSave">'+(PNAME?'切り替え':'ログイン')+'</button></div>';
@@ -825,10 +848,10 @@ async function doLogin(v){
 function renderTitle(){
  const t=$('tLogin');if(!t)return;
  if(PNAME&&!t.dataset.edit){
-  t.innerHTML=(myTitle()?'<p style="margin:4px 0 0;color:#c98a00;font-weight:800">【'+myTitle()+'】</p>':'')+'<p style="font-weight:800;font-size:18px;margin:4px 0">'+esc(PNAME)+'さん、おかえり！</p><button id="tChg" style="border:0;background:none;color:#1673a8;text-decoration:underline;font-size:13px">ほかの名前で遊ぶ</button>';
+  t.innerHTML=(myTitle()?'<p style="margin:4px 0 0;color:#c98a00;font-weight:800">【'+myTitle()+'】</p>':'')+'<p style="font-weight:800;font-size:18px;margin:4px 0">'+esc(PNAME)+'さん、おかえり！</p><p class="note" style="margin:0 0 4px;font-size:11px">ゲームをよくするために、遊んだ日・プレイ時間・スマホの種類などを記録しています</p><button id="tChg" style="border:0;background:none;color:#1673a8;text-decoration:underline;font-size:13px">ほかの名前で遊ぶ</button>';
   $('tChg').onclick=()=>{t.dataset.edit='1';renderTitle()};
  }else{
-  t.innerHTML='<div class="nm"><input id="tName" maxlength="10" placeholder="ニックネーム(本名はさけてね)"></div><p class="note" style="margin:4px 0">ニックネームを入れると、記録がランキングにのり、別のスマホでも続きから遊べます(入れなくても遊べます)</p>';
+  t.innerHTML='<div class="nm"><input id="tName" maxlength="10" placeholder="ニックネーム(本名はさけてね)"></div><p class="note" style="margin:4px 0">ニックネームを入れると、記録がランキングにのり、別のスマホでも続きから遊べます(入れなくても遊べます)<br>ログインすると、ゲームをよくするために、遊んだ日・プレイ時間・スマホの種類などを記録します</p>';
  }
 }
 async function loadRank(){
@@ -1467,7 +1490,7 @@ let motionOn=false;
 $('start').onclick=async()=>{
  initAudio();
  /* iPhoneのセンサー許可は、ボタンを押した直後に求める必要があるので先に行う */
- if(!FG())try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){await DeviceMotionEvent.requestPermission()}}catch(e){}
+ if(!FG())try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){MPERM=await DeviceMotionEvent.requestPermission()}else MPERM='不要'}catch(e){MPERM='エラー'}
  if(!FG())try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){await DeviceOrientationEvent.requestPermission()}}catch(e){}
  if(!motionOn){addEventListener('devicemotion',onMotion);motionOn=true}
  const tn=$('tName')&&normName($('tName').value);

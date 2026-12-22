@@ -17,6 +17,7 @@ function sheet_(gen) {
     s.appendRow(['ニックネーム', '図鑑の発見数', 'ヌシ討伐数', '魚ごとの最大サイズ', '図鑑データ', '更新日時', 'その他の記録']);
   }
   if (s.getRange(1, 7).getValue() === '') s.getRange(1, 7).setValue('その他の記録');
+  if (s.getRange(1, 8).getValue() === '') s.getRange(1, 8).setValue('最終ログイン');
   return s;
 }
 
@@ -89,6 +90,91 @@ function mergeExtra_(a, b) {
   };
 }
 
+// ---------- ログイン履歴:1人1日1行 ----------
+// 日付・ニックネーム・はじめの時刻・最後の時刻・送信回数・図鑑の数・その日に釣った数・珍品の数・合計釣果
+// ＋ プレイ時間(分)・投げた回数・逃げられた回数・空振り・釣り場別・仕掛け別(ゲームが送る1日分の記録)
+const LOG = 'ログイン履歴';
+function logSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let s = ss.getSheetByName(LOG);
+  if (!s) {
+    s = ss.insertSheet(LOG);
+    s.appendRow(['日付', 'ニックネーム', 'はじめの時刻', '最後の時刻', '送信回数', '図鑑の数', 'その日に釣った数', '珍品の数', '合計釣果', '(その日のはじめの合計)', 'プレイ時間(分)', '投げた回数', '逃げられた回数', '空振り', '釣り場別', '仕掛け別']);
+    s.setFrozenRows(1);
+  }
+  return s;
+}
+const SPN_ = { b: '防波堤', i: '磯', s: '砂浜', f: '船着場', m: 'ニトリ前' }, RGN_ = { S: 'サビキ', N: 'ちょい投げ', U: 'ウキ', L: 'ルアー' };
+function cnts_(o, names) {
+  return Object.keys(o || {}).filter(k => names[k]).map(k => names[k] + ' ' + (Number(o[k]) || 0)).join(' / ');
+}
+function logVisit_(name, found, extra, day) {
+  try {
+    const s = logSheet_(), now = new Date();
+    const dayStr = day0_(now);
+    const time = Utilities.formatDate(now, 'Asia/Tokyo', 'HH:mm');
+    const st = (extra && extra.stats) || {};
+    const total = Number(st.total) || 0;
+    const cp = Object.keys(st.cp || {}).length;
+    // 新しい行ほど下にあるので、最後の300行だけ探す
+    const last = s.getLastRow(), from = Math.max(2, last - 299);
+    let row = -1;
+    if (last >= 2) {
+      const v = s.getRange(from, 1, last - from + 1, 2).getDisplayValues();
+      for (let i = v.length - 1; i >= 0; i--) {
+        if (v[i][0] !== dayStr) break;
+        if (v[i][1] === name) { row = from + i; break; }
+      }
+    }
+    // ゲームが送る1日分の記録(その日のものだけ使う。複数のスマホなら大きいほう)
+    const dd = day && typeof day === 'object' ? day : null;
+    const today = Number(Utilities.formatDate(now, 'Asia/Tokyo', 'yyyyMMdd'));
+    const ok = dd && Number(dd.d) === today;
+    const num = v => Math.max(0, Math.min(1e7, Number(v) || 0));
+    const play = ok ? Math.round(num(dd.ms) / 60000) : 0, castN = ok ? num(dd.cast) : 0, lostN = ok ? num(dd.lost) : 0, missN = ok ? num(dd.miss) : 0;
+    const sp = ok ? cnts_(dd.sp, SPN_) : '', rg = ok ? cnts_(dd.rg, RGN_) : '';
+    if (row < 0) {
+      s.appendRow(["'" + day0_(now), name, "'" + time, "'" + time, 1, found, 0, cp, total, total, play, castN, lostN, missN, sp, rg]); // ' を付けて文字のまま保存(日付に自動変換させない)
+    } else {
+      const r = s.getRange(row, 1, 1, 16).getValues()[0];
+      const first = Number(r[9]) || total;
+      s.getRange(row, 4, 1, 13).setValues([["'" + time, (Number(r[4]) || 0) + 1, found, Math.max(0, total - first), cp, total, first,
+        Math.max(play, Number(r[10]) || 0), Math.max(castN, Number(r[11]) || 0), Math.max(lostN, Number(r[12]) || 0), Math.max(missN, Number(r[13]) || 0),
+        sp || r[14], rg || r[15]]]);
+    }
+  } catch (e) {}
+}
+
+function day0_(d) { return Utilities.formatDate(d, 'Asia/Tokyo', 'yyyy-MM-dd'); }
+
+// ---------- スマホの環境:前回と変わったときだけ1行追加 ----------
+const ENV = '端末の記録';
+function logEnv_(name, env) {
+  try {
+    if (!env || typeof env !== 'object') return;
+    const t = v => String(v == null ? '' : v).slice(0, 300);
+    const vals = [t(env.dev), t(env.os), t(env.br), t(env.scr), t(env.lang), t(env.tz), env.home ? 'はい' : 'いいえ', env.sensor ? 'あり' : 'なし', t(env.perm), env.ctrl === 'finger' ? '指だけ' : env.ctrl === 'shake' ? '振る' : t(env.ctrl), t(env.ua)];
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let s = ss.getSheetByName(ENV);
+    if (!s) {
+      s = ss.insertSheet(ENV);
+      s.appendRow(['日時', 'ニックネーム', '端末', 'OS', 'ブラウザ', '画面', '言語', 'タイムゾーン', 'ホーム画面から', 'センサー', 'センサー許可', '操作', 'UserAgent']);
+      s.setFrozenRows(1);
+    }
+    // その人の最新の記録と比べて、同じなら何もしない
+    const last = s.getLastRow(), from = Math.max(2, last - 499);
+    if (last >= 2) {
+      const v = s.getRange(from, 2, last - from + 1, 12).getDisplayValues();
+      for (let i = v.length - 1; i >= 0; i--) {
+        if (v[i][0] !== name) continue;
+        if (v[i].slice(1).join('\t') === vals.join('\t')) return;
+        break;
+      }
+    }
+    s.appendRow(["'" + Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm'), name].concat(vals));
+  } catch (e) {}
+}
+
 function readExtra_(s, row) {
   try { return JSON.parse(s.getRange(row, 7).getValue() || '{}'); } catch (e) { return {}; }
 }
@@ -124,7 +210,7 @@ function doPost(e) {
     let saved = {}, savedX = {};
     if (i >= 0) { try { saved = JSON.parse(s.getRange(i + 2, 5).getValue() || '{}'); } catch (err) {} savedX = readExtra_(s, i + 2); }
 
-    if (d.action === 'load') return json_({ ok: true, save: saved, extra: savedX });
+    if (d.action === 'load') { logVisit_(name, Object.keys(saved).length, savedX, d.day); logEnv_(name, d.env); return json_({ ok: true, save: saved, extra: savedX }); }
 
     // 古いゲーム(extra を送らない)からの保存では、その他の記録をそのまま残す
     const extra = d.extra && typeof d.extra === 'object' ? mergeExtra_(savedX, d.extra) : savedX;
@@ -135,9 +221,11 @@ function doPost(e) {
     const best = {};
     let nushi = 0;
     Object.keys(merged).forEach(k => { best[k] = merged[k].best; if (merged[k].nushi) nushi++; });
-    const row = [name, Object.keys(merged).length, nushi, JSON.stringify(best), JSON.stringify(merged), new Date(), xs];
+    const row = [name, Object.keys(merged).length, nushi, JSON.stringify(best), JSON.stringify(merged), new Date(), xs, new Date()];
     if (i >= 0) s.getRange(i + 2, 1, 1, row.length).setValues([row]);
     else s.appendRow(row);
+    logVisit_(name, Object.keys(merged).length, extra, d.day);
+    logEnv_(name, d.env);
     return json_({ ok: true, save: merged, extra: JSON.parse(xs) });
   } finally {
     lock.releaseLock();
