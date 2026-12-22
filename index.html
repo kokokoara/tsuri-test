@@ -149,7 +149,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.23-47';
+const VERSION='2026.12.23-48';
 /* ===== 調整用の設定(ここを変えるだけでバランス調整できる) ===== */
 const CFG={
  SAVE_GEN:'2',        /* 図鑑データの世代。全員の記録をリセットしたいときは数字を1つ上げる */
@@ -848,10 +848,10 @@ async function doLogin(v){
 function renderTitle(){
  const t=$('tLogin');if(!t)return;
  if(PNAME&&!t.dataset.edit){
-  t.innerHTML=(myTitle()?'<p style="margin:4px 0 0;color:#c98a00;font-weight:800">【'+myTitle()+'】</p>':'')+'<p style="font-weight:800;font-size:18px;margin:4px 0">'+esc(PNAME)+'さん、おかえり！</p><p class="note" style="margin:0 0 4px;font-size:11px">ゲームをよくするために、遊んだ日・プレイ時間・スマホの種類などを記録しています</p><button id="tChg" style="border:0;background:none;color:#1673a8;text-decoration:underline;font-size:13px">ほかの名前で遊ぶ</button>';
+  t.innerHTML=(myTitle()?'<p style="margin:4px 0 0;color:#c98a00;font-weight:800">【'+myTitle()+'】</p>':'')+'<p style="font-weight:800;font-size:18px;margin:4px 0">'+esc(PNAME)+'さん、おかえり！</p><button id="tChg" style="border:0;background:none;color:#1673a8;text-decoration:underline;font-size:13px">ほかの名前で遊ぶ</button>';
   $('tChg').onclick=()=>{t.dataset.edit='1';renderTitle()};
  }else{
-  t.innerHTML='<div class="nm"><input id="tName" maxlength="10" placeholder="ニックネーム(本名はさけてね)"></div><p class="note" style="margin:4px 0">ニックネームを入れると、記録がランキングにのり、別のスマホでも続きから遊べます(入れなくても遊べます)<br>ログインすると、ゲームをよくするために、遊んだ日・プレイ時間・スマホの種類などを記録します</p>';
+  t.innerHTML='<div class="nm"><input id="tName" maxlength="10" placeholder="ニックネーム(本名はさけてね)"></div><p class="note" style="margin:4px 0">ニックネームを入れると、記録がランキングにのり、別のスマホでも続きから遊べます(入れなくても遊べます)</p>';
  }
 }
 async function loadRank(){
