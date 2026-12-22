@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>管理用ダッシュボード</title>
+<style>
+.viz-root{color-scheme:light;--surface-0:#f4f6f8;--surface-1:#ffffff;--line:#e3e7eb;--text-primary:#191919;--text-secondary:#666666;--series-1:#257de0;--warn:#c4413a}
+@media (prefers-color-scheme:dark){.viz-root{color-scheme:dark;--surface-0:#101214;--surface-1:#191919;--line:#2c3034;--text-primary:#efefef;--text-secondary:#9c9c9c;--series-1:#338ced;--warn:#eb6263}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif}
+.viz-root{background:var(--surface-0);color:var(--text-primary);min-height:100vh;padding:14px 14px 40px}
+h1{font-size:18px;margin:0 0 2px}.sub{color:var(--text-secondary);font-size:12px;margin:0 0 12px}
+.card{background:var(--surface-1);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.card h2{font-size:14px;margin:0 0 8px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.tile b{display:block;font-size:26px;font-variant-numeric:tabular-nums}.tile span{font-size:12px;color:var(--text-secondary)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+svg text{fill:var(--text-secondary);font-size:10px}
+.bars rect.bar{fill:var(--series-1)}.bars rect.hit{fill:transparent}.bars rect.hit:hover+rect.bar,.bars g:hover rect.bar{opacity:.75}
+.hb{display:grid;grid-template-columns:110px 1fr 44px;gap:6px;align-items:center;font-size:13px;margin:4px 0}
+.hb i{display:block;height:14px;background:var(--series-1);border-radius:0 4px 4px 0;min-width:2px}.hb em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--text-secondary)}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{cursor:pointer;color:var(--text-secondary);font-weight:600;position:sticky;top:0;background:var(--surface-1)}td.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow:auto;max-height:520px}
+#tip{position:fixed;pointer-events:none;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.15);display:none;z-index:9}
+#login{max-width:340px;margin:80px auto;text-align:center}
+input{font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);width:100%;background:var(--surface-1);color:var(--text-primary)}
+button{font-size:15px;font-weight:700;padding:10px 14px;border-radius:10px;border:0;background:var(--series-1);color:#fff;cursor:pointer}
+button{white-space:nowrap}
+button.ghost{background:transparent;color:var(--text-secondary);border:1px solid var(--line);font-weight:500;padding:6px 10px;font-size:12px}
+.err{color:var(--warn);font-size:13px;min-height:18px;margin-top:8px}.muted{color:var(--text-secondary);font-size:12px}
+.hide{display:none}
+</style></head>
+<body><div class="viz-root">
+<div id="login">
+ <h1>管理用ダッシュボード</h1><p class="sub">パスワードを入れてください</p>
+ <input id="pw" type="password" autocomplete="current-password" placeholder="パスワード">
+ <div style="margin-top:10px"><button id="go">開く</button></div>
+ <div class="err" id="err"></div>
+</div>
+<div id="app" class="hide">
+ <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+  <div><h1>ふりふりフィッシング 利用状況</h1><p class="sub" id="at"></p></div>
+  <div style="display:flex;gap:6px"><button class="ghost" id="reload">更新</button><button class="ghost" id="out">閉じる</button></div>
+ </div>
+ <div class="tiles" id="tiles"></div>
+ <div class="grid2">
+  <div class="card"><h2>毎日の遊んだ人数(30日)</h2><div id="cDau"></div></div>
+  <div class="card"><h2>毎日のプレイ時間の合計(分・30日)</h2><div id="cPlay"></div></div>
+ </div>
+ <div class="card"><h2>ユーザー一覧</h2><p class="muted">見出しをタップすると並べ替えます。プレイ時間・遊んだ日は直近30日</p><div class="scroll"><table id="tUsers"></table></div></div>
+ <div class="grid2">
+  <div class="card"><h2>釣り場の人気(投げた回数・30日)</h2><div id="cSpot"></div></div>
+  <div class="card"><h2>仕掛けの人気(投げた回数・30日)</h2><div id="cRig"></div></div>
+ </div>
+ <div class="grid2">
+  <div class="card"><h2>端末(人数)</h2><div id="cDev"></div></div>
+  <div class="card"><h2>ブラウザ(人数)</h2><div id="cBr"></div></div>
+  <div class="card"><h2>操作(人数)</h2><div id="cCtrl"></div></div>
+ </div>
+ <div class="card"><h2>日ごとの記録(新しい順)</h2><div class="scroll"><table id="tLog"></table></div></div>
+ <div class="card"><h2>端末の記録(変わったときの履歴・新しい順)</h2><div class="scroll"><table id="tEnv"></table></div></div>
+</div>
+<div id="tip"></div>
+</div>
+<script>
+const GAS='https://script.google.com/macros/s/AKfycbyNZTXt6LnigbZPBjCJExhwn1OO0uIJ4st_cQ5kiI7q7AGM--CoQyiMmORT5KGoPwe6og/exec';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let PASS=sessionStorage.getItem('kanri_pw')||'',D=null;
+async function load(){
+ $('err').textContent='読み込み中…(数秒かかります)';$('go').disabled=true;
+ try{
+  const r=await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'admin',pass:PASS})}).then(r=>r.json());
+  if(!r.ok){sessionStorage.removeItem('kanri_pw');$('err').textContent='パスワードが違います(何度も間違えると、しばらく開けなくなります)';return}
+  sessionStorage.setItem('kanri_pw',PASS);D=r.data;$('login').classList.add('hide');$('app').classList.remove('hide');render();
+ }catch(e){$('err').textContent='読み込めませんでした。通信を確認してください'}
+ finally{$('go').disabled=false}
+}
+$('go').onclick=()=>{PASS=$('pw').value;load()};$('pw').onkeydown=e=>{if(e.key==='Enter'){PASS=$('pw').value;load()}};
+$('reload').onclick=()=>{$('app').classList.add('hide');$('login').classList.remove('hide');load()};
+$('out').onclick=()=>{sessionStorage.removeItem('kanri_pw');PASS='';location.reload()};
+if(PASS)load();
+
+/* ---- 日付 ---- */
+const pad=n=>String(n).padStart(2,'0');
+const jst=d=>{const t=new Date(d.getTime()+9*3600e3);return t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1)+'-'+pad(t.getUTCDate())};
+const today=()=>jst(new Date());
+const daysBack=n=>{const a=[];for(let i=n-1;i>=0;i--)a.push(jst(new Date(Date.now()-i*864e5)));return a};
+const num=v=>Number(String(v).replace(/,/g,''))||0;
+
+/* ---- ツールチップ ---- */
+const tip=$('tip');
+function showTip(e,html){tip.innerHTML=html;tip.style.display='block';const x=Math.min(e.clientX+12,innerWidth-tip.offsetWidth-8);tip.style.left=x+'px';tip.style.top=(e.clientY-tip.offsetHeight-10)+'px'}
+document.addEventListener('pointermove',e=>{if(!e.target.closest('[data-tip]'))tip.style.display='none'});
+
+/* ---- 縦棒グラフ(1系列) ---- */
+function bars(el,labels,vals,unit){
+ const W=Math.max(300,el.clientWidth||300),H=170,L=28,B=22,T=8,n=vals.length,max=Math.max(1,...vals);
+ const step=Math.pow(10,Math.floor(Math.log10(max)))||1,top=Math.ceil(max/step)*step,bw=(W-L-4)/n;
+ let s='<svg width="100%" viewBox="0 0 '+W+' '+H+'" class="bars" role="img" aria-label="棒グラフ">';
+ [0,top/2,top].filter((v,i,a)=>i!==1||Number.isInteger(v)||top>10).forEach(v=>{const y=T+(H-T-B)*(1-v/top);s+='<line x1="'+L+'" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="var(--line)"/><text x="'+(L-4)+'" y="'+(y+3)+'" text-anchor="end">'+(+v.toFixed(1))+'</text>'});
+ vals.forEach((v,i)=>{const x=L+i*bw+1,h=(H-T-B)*(v/top),y=H-B-h,w=Math.max(2,bw-2);
+  s+='<g data-tip="'+esc(labels[i])+'|'+v+'"><rect class="hit" x="'+(L+i*bw)+'" y="'+T+'" width="'+bw+'" height="'+(H-T-B)+'"/>'+(v>0?'<rect class="bar" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+Math.min(4,w/2)+'"/>':'')+'</g>';
+  if(i%Math.ceil(n/6)===0||i===n-1)s+='<text x="'+(i===n-1?W-2:x+w/2)+'" y="'+(H-6)+'" text-anchor="'+(i===n-1?'end':'middle')+'">'+labels[i].slice(5).replace('-','/')+'</text>'});
+ el.innerHTML=s+'</svg>';
+ el.querySelectorAll('[data-tip]').forEach(g=>g.onpointermove=e=>{const[a,b]=g.dataset.tip.split('|');showTip(e,'<b>'+a+'</b><br>'+b+' '+unit)});
+}
+/* ---- 横棒(1系列・名前つき) ---- */
+function hbars(el,obj){
+ const a=Object.entries(obj).sort((x,y)=>y[1]-x[1]);if(!a.length){el.innerHTML='<p class="muted">まだデータがありません</p>';return}
+ const max=Math.max(...a.map(x=>x[1]));
+ el.innerHTML=a.map(([k,v])=>'<div class="hb"><span>'+esc(k)+'</span><i style="width:'+(v/max*100)+'%"></i><em>'+v+'</em></div>').join('');
+}
+
+function render(){
+ $('at').textContent='データ取得:'+D.at+'(日本時間)';
+ const log=D.log.map(r=>({day:r[0],name:r[1],first:r[2],last:r[3],sends:num(r[4]),found:num(r[5]),fished:num(r[6]),cp:num(r[7]),total:num(r[8]),play:num(r[10]),cast:num(r[11]),lost:num(r[12]),miss:num(r[13]),sp:r[14]||'',rg:r[15]||''}));
+ const d30=daysBack(30),set30=new Set(d30),d7=new Set(daysBack(7)),t=today();
+ const L30=log.filter(r=>set30.has(r.day));
+ /* 最新の端末(人ごと) */
+ const env={};D.env.forEach(r=>{env[r[1]]={at:r[0],dev:r[2],os:r[3],br:r[4],scr:r[5],lang:r[6],tz:r[7],home:r[8],sensor:r[9],perm:r[10],ctrl:r[11],ua:r[12]}});
+ /* 数字 */
+ const todayRows=log.filter(r=>r.day===t);
+ const act7=new Set(log.filter(r=>d7.has(r.day)).map(r=>r.name));
+ const sum=(a,k)=>a.reduce((s,r)=>s+r[k],0);
+ const tiles=[['登録ユーザー',D.players.length+'人'],['今日遊んだ人',todayRows.length+'人'],['7日間で遊んだ人',act7.size+'人'],['今日のプレイ時間',sum(todayRows,'play')+'分'],['今日釣れた数',sum(todayRows,'fished')+'匹'],
+  ['30日の逃げられた率',(()=>{const c=sum(L30,'cast'),l=sum(L30,'lost');return c?Math.round(l/c*100)+'%':'—'})()]];
+ $('tiles').innerHTML=tiles.map(([a,b])=>'<div class="tile"><span>'+a+'</span><b>'+b+'</b></div>').join('');
+ /* 日ごと */
+ bars($('cDau'),d30,d30.map(d=>log.filter(r=>r.day===d).length),'人');
+ bars($('cPlay'),d30,d30.map(d=>sum(log.filter(r=>r.day===d),'play')),'分');
+ /* 釣り場・仕掛け */
+ const agg=k=>{const o={};L30.forEach(r=>String(r[k]).split(' / ').forEach(x=>{const m=x.match(/^(.+) (\d+)$/);if(m)o[m[1]]=(o[m[1]]||0)+ +m[2]}));return o};
+ hbars($('cSpot'),agg('sp'));hbars($('cRig'),agg('rg'));
+ const cnt=k=>{const o={};Object.values(env).forEach(e=>{const v=e[k]||'不明';o[v]=(o[v]||0)+1});return o};
+ hbars($('cDev'),cnt('dev'));hbars($('cBr'),cnt('br'));hbars($('cCtrl'),cnt('ctrl'));
+ /* ユーザー一覧 */
+ const users=D.players.map(p=>{const mine=L30.filter(r=>r.name===p.name),e=env[p.name]||{};
+  return{名前:p.name,最終ログイン:p.last||p.updated,図鑑:p.found,ヌシ:p.nushi,合計釣果:p.total,珍品:p.cp,実績:p.ach,'遊んだ日(30日)':new Set(mine.map(r=>r.day)).size,'プレイ時間(分・30日)':sum(mine,'play'),端末:e.dev||'',OS:e.os||'',ブラウザ:e.br||'',操作:e.ctrl||'',ホーム画面:e.home||''}});
+ table($('tUsers'),users,'最終ログイン',true);
+ table($('tLog'),log.slice().reverse().slice(0,300).map(r=>({日付:r.day,名前:r.name,はじめ:r.first,最後:r.last,'プレイ(分)':r.play,投げた:r.cast,釣れた:r.fished,逃げられた:r.lost,空振り:r.miss,図鑑:r.found,珍品:r.cp,釣り場:r.sp,仕掛け:r.rg})),null);
+ table($('tEnv'),D.env.slice().reverse().map(r=>({日時:r[0],名前:r[1],端末:r[2],OS:r[3],ブラウザ:r[4],画面:r[5],言語:r[6],タイムゾーン:r[7],ホーム画面:r[8],センサー:r[9],センサー許可:r[10],操作:r[11],UserAgent:r[12]})),null);
+}
+function table(el,rows,sortKey,desc){
+ if(!rows.length){el.innerHTML='<tr><td class="muted">まだデータがありません</td></tr>';return}
+ const cols=Object.keys(rows[0]);let key=sortKey,dsc=desc;
+ const draw=()=>{const a=key?rows.slice().sort((x,y)=>{const p=x[key],q=y[key];const c=typeof p==='number'?p-q:String(p).localeCompare(String(q),'ja');return dsc?-c:c}):rows;
+  el.innerHTML='<thead><tr>'+cols.map(c=>'<th data-c="'+esc(c)+'">'+esc(c)+(c===key?(dsc?' ▼':' ▲'):'')+'</th>').join('')+'</tr></thead><tbody>'+
+   a.map(r=>'<tr>'+cols.map(c=>'<td'+(typeof r[c]==='number'?' class="n"':'')+(c==='UserAgent'?' style="white-space:normal;min-width:260px"':'')+'>'+esc(r[c])+'</td>').join('')+'</tr>').join('')+'</tbody>';
+  el.querySelectorAll('th').forEach(th=>th.onclick=()=>{const c=th.dataset.c;if(key===c)dsc=!dsc;else{key=c;dsc=true}draw()})};
+ draw();
+}
+</script>
+</body></html>
