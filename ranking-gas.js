@@ -9,7 +9,7 @@ const SHEET = 'players';
 // データの世代(gen)ごとに別のシートに記録する。gen=1 は従来の「players」シート
 function sheet_(gen) {
   const g = String(gen || '1').replace(/[^0-9A-Za-z_-]/g, '').slice(0, 10) || '1';
-  const name = g === '1' ? SHEET : SHEET + '_' + g;
+  const name = (g === '1' || g === '2') ? SHEET : SHEET + '_' + g; // 今の記録(gen 1・2)は「players」シートに入っている
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let s = ss.getSheetByName(name);
   if (!s) {
