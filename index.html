@@ -55,6 +55,8 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 .spot.sp{background:#fff1c2;box-shadow:0 4px 0 #d9b34a}
 .spot.lock{opacity:.5}
 .sec{margin:12px 0 4px;font-weight:900;color:#1673a8;text-align:left;border-bottom:2px solid #d6e6f0;padding-bottom:2px}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #e3edf3}.setrow b{font-size:15px}.setrow small{display:block;font-size:11px;color:#6a7c88;font-weight:400}
+.seg{display:flex;gap:4px}.seg button{border:0;border-radius:10px;padding:8px 10px;font-weight:800;background:#e4eef5;color:#0b3e63;font-size:14px}.seg button.on{background:#1673a8;color:#fff}
 .zktabs{display:flex;gap:6px;justify-content:center;margin:6px 0}.zktabs button{border:0;border-radius:10px;padding:8px 12px;font-weight:800;background:#e4eef5;color:#0b3e63}.zktabs button.on{background:#1673a8;color:#fff}
 .zksec{grid-column:1/-1;font-weight:900;color:#1673a8;margin:8px 0 2px;text-align:left;border-bottom:2px solid #d6e6f0}
 .size{font-size:40px;font-weight:900;color:#e0483d}
@@ -94,7 +96,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 <body>
 <div id="app">
   <canvas id="cv"></canvas>
-  <div id="hud"><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip" id="spotBtn">防波堤</button><button class="chip" id="timeChip">昼</button><button class="chip" id="helpBtn" aria-label="遊び方">？</button><button class="chip" id="misBtn" style="color:#3a2a00;background:#ffd34d">お題 0/3</button></div><div style="display:flex;gap:6px;flex:none"><button class="chip" id="rkBtn" style="background:#e4eef5;color:#0b3e63">ランキング</button><button class="chip" id="zkBtn">図鑑</button></div></div>
+  <div id="hud"><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip" id="spotBtn">防波堤</button><button class="chip" id="timeChip">昼</button><button class="chip" id="helpBtn" aria-label="遊び方">？</button><button class="chip" id="setBtn" aria-label="設定">⚙</button><button class="chip" id="misBtn" style="color:#3a2a00;background:#ffd34d">お題 0/3</button></div><div style="display:flex;gap:6px;flex:none"><button class="chip" id="rkBtn" style="background:#e4eef5;color:#0b3e63">ランキング</button><button class="chip" id="zkBtn">図鑑</button></div></div>
   <div id="msg"></div>
   <div id="panel">
     <div id="reelUI" class="hide">
@@ -129,7 +131,8 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
     <button class="btn" id="start">釣りを始める</button>
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px">
       <button class="btn sub" id="tTide" style="margin:0;font-size:15px">今日の潮</button><button class="btn sub" id="tMis" style="margin:0;font-size:15px">今日のお題</button>
-      <button class="btn sub" id="tAch" style="margin:0;font-size:15px">称号・実績</button><button class="btn sub" id="tRank" style="margin:0;font-size:15px">ランキング</button></div>
+      <button class="btn sub" id="tAch" style="margin:0;font-size:15px">称号・実績</button><button class="btn sub" id="tRank" style="margin:0;font-size:15px">ランキング</button>
+      <button class="btn sub" id="tSet" style="margin:0;font-size:15px;grid-column:1/-1">⚙ 設定</button></div>
     <p class="note" id="ver"></p>
     <p class="note" style="margin-top:2px" id="tuneOn"></p>
   </div>
@@ -138,6 +141,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 <div class="ov hide" id="misOv"><div class="card"><h2>今日のお題</h2><div id="misBody"></div><button class="btn sub" onclick="this.closest('.ov').classList.add('hide')">閉じる</button></div></div>
 <div class="ov hide" id="achOv"><div class="card"><h2>称号・実績</h2><div id="achBody"></div><button class="btn sub" onclick="this.closest('.ov').classList.add('hide')">閉じる</button></div></div>
 <div id="quick" class="hide"><div class="qcard"><div id="qpic"></div><div id="qtxt"></div></div></div>
+<div class="ov hide" id="setOv"><div class="card" style="text-align:left"><h2 style="text-align:center">設定</h2><div id="setBody"></div><button class="btn" id="setClose">閉じる</button></div></div>
 <div class="ov hide" id="newsOv"><div class="card" id="newsCard"></div></div>
 <div class="ov hide" id="tutOv"><div class="card" style="text-align:left"><h2 id="tutHead" style="text-align:center"></h2><div id="tutBody"></div><button class="btn" id="tutGo">わかった！釣りを始める</button></div></div>
 <div class="ov hide" id="pickOv"><div class="card"><h2 id="pickHead">釣り場をえらぶ</h2><div id="pickList"></div></div></div>
@@ -149,7 +153,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.23-48';
+const VERSION='2026.12.23-49';
 /* ===== 調整用の設定(ここを変えるだけでバランス調整できる) ===== */
 const CFG={
  SAVE_GEN:'2',        /* 図鑑データの世代。全員の記録をリセットしたいときは数字を1つ上げる */
@@ -396,9 +400,12 @@ function calcPeriod(){
 
 /* ---------- sound ---------- */
 let ac=null;
+/* ---------- 設定(このスマホに保存) ---------- */
+const SET=Object.assign({sound:true,vol:1,vib:true,flash:true,shake:true},(()=>{try{return JSON.parse(localStorage.getItem('furifuri_set')||'{}')}catch(e){return{}}})());
+const saveSet=()=>{try{localStorage.setItem('furifuri_set',JSON.stringify(SET))}catch(e){}};
 function initAudio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
-function tone(f,d,type,v,f2,delay){if(!ac)return;const t=ac.currentTime+(delay||0);const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v||.2,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02)}
-function noise(d,v,lp){if(!ac)return;const n=ac.sampleRate*d|0;const b=ac.createBuffer(1,n,ac.sampleRate);const a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;const g=ac.createGain();g.gain.value=v;s.connect(f);f.connect(g);g.connect(ac.destination);s.start()}
+function tone(f,d,type,v,f2,delay){if(!ac||!SET.sound)return;v=Math.min(1,(v||.2)*SET.vol);const t=ac.currentTime+(delay||0);const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v||.2,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02)}
+function noise(d,v,lp){if(!ac||!SET.sound)return;v=Math.min(1,v*SET.vol);const n=ac.sampleRate*d|0;const b=ac.createBuffer(1,n,ac.sampleRate);const a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;const g=ac.createGain();g.gain.value=v;s.connect(f);f.connect(g);g.connect(ac.destination);s.start()}
 const SND={
  whoosh:()=>noise(.35,.3,2600),
  splash:()=>noise(.45,.4,900),
@@ -414,8 +421,8 @@ const SND={
  snap:()=>{tone(1800,.2,'sawtooth',.2,200);noise(.2,.25,3000)},
  miss:()=>tone(420,.45,'triangle',.18,150)
 };
-const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
-function flash(op,ms){const f=$('flash');f.style.opacity=op;setTimeout(()=>f.style.opacity=0,ms||120)}
+const vib=p=>{if(!SET.vib)return;try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+function flash(op,ms){if(!SET.flash)return;const f=$('flash');f.style.opacity=op;setTimeout(()=>f.style.opacity=0,ms||120)}
 
 /* ---------- ui helpers ---------- */
 let msgTimer=0;
@@ -1407,7 +1414,7 @@ function drawSpot(now){
 let SHAKE=0;
 function draw(now){
  const hy=HY();
- ctx.save();if(now<SHAKE)ctx.translate((Math.random()-.5)*14,(Math.random()-.5)*14);
+ ctx.save();if(SET.shake&&now<SHAKE)ctx.translate((Math.random()-.5)*14,(Math.random()-.5)*14);
  const P=PAL[PER.k]||PAL.hiru;
  let g=ctx.createLinearGradient(0,0,0,hy);g.addColorStop(0,P.s1);g.addColorStop(1,P.s2);
  ctx.fillStyle=g;ctx.fillRect(0,0,W,hy);
@@ -1514,6 +1521,26 @@ function showNews(){
  $('newsOv').classList.remove('hide');$('newsOk').onclick=()=>$('newsOv').classList.add('hide');
 }
 setTimeout(showNews,600);
+/* ---------- 設定画面 ---------- */
+function openSet(){
+ const seg=(k,opts)=>'<div class="seg">'+opts.map(([v,l])=>'<button data-k="'+k+'" data-v="'+v+'" class="'+(String(SET[k])===String(v)?'on':'')+'">'+l+'</button>').join('')+'</div>';
+ const canVib=!!navigator.vibrate;
+ $('setBody').innerHTML=
+  '<div class="setrow"><b>音</b>'+seg('sound',[['true','オン'],['false','オフ']])+'</div>'+
+  '<div class="setrow"><b>音量</b>'+seg('vol',[['0.5','小'],['1','中'],['1.8','大']])+'</div>'+
+  '<div class="setrow"><b>バイブレーション'+(canVib?'':'<small>この端末(iPhoneなど)のブラウザは振動に対応していません</small>')+'</b>'+seg('vib',[['true','オン'],['false','オフ']])+'</div>'+
+  '<div class="setrow"><b>画面が光る演出<small>まぶしいときはオフに</small></b>'+seg('flash',[['true','オン'],['false','オフ']])+'</div>'+
+  '<div class="setrow"><b>画面の揺れ<small>酔いやすいときはオフに</small></b>'+seg('shake',[['true','オン'],['false','オフ']])+'</div>'+
+  '<div class="setrow"><b>操作方法</b><div class="seg"><button data-c="shake" class="'+(CTRL==='shake'?'on':'')+'">振る</button><button data-c="finger" class="'+(CTRL==='finger'?'on':'')+'">指だけ</button></div></div>'+
+  '<div class="setrow"><b>遊び方の説明<small>仕掛けを選んだときの説明を、もう一度出す</small></b><div class="seg"><button id="tutReset">もう一度見る</button></div></div>';
+ $('setBody').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;SET[k]=k==='vol'?+v:v==='true';saveSet();
+  initAudio();if(k==='sound'||k==='vol'){if(SET.sound)SND.hook()}if(k==='vib'&&SET.vib)vib(150);if(k==='flash'&&SET.flash)flash(.5,150);openSet()});
+ $('setBody').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{CTRL=b.dataset.c;try{localStorage.setItem('furifuri_ctrl',CTRL)}catch(e){}renderCtrl();if(typeof hint==='function'&&S.st==='ready')ready();openSet()});
+ $('tutReset').onclick=()=>{['S','N','U','L'].forEach(r=>{try{localStorage.removeItem('furifuri_tut_'+r)}catch(e){}});$('tutReset').textContent='次に仕掛けを選んだときに出ます';$('tutReset').disabled=true};
+ $('setOv').classList.remove('hide');
+}
+$('setClose').onclick=()=>$('setOv').classList.add('hide');
+$('setBtn').onclick=openSet;$('tSet').onclick=openSet;
 function renderCtrl(){
  document.querySelectorAll('#ctrlSel [data-c]').forEach(b=>{const on=b.dataset.c===CTRL;b.style.background=on?'#1673a8':'';b.style.color=on?'#fff':'';b.style.fontWeight=on?'800':''});
  $('ctrlNote').textContent=FG()?'上にスワイプでキャスト・合わせ・しゃくり。暴れたら画面を左右にドラッグして耐える。電車の中でも遊べます':'スマホを振ってキャスト、手首を返して合わせる。暴れたらスマホを傾けて耐える';
@@ -1521,9 +1548,9 @@ function renderCtrl(){
 document.querySelectorAll('#ctrlSel [data-c]').forEach(b=>b.onclick=()=>{CTRL=b.dataset.c;try{localStorage.setItem('furifuri_ctrl',CTRL)}catch(e){}renderCtrl()});
 renderCtrl();
 /* 画面の右上の×、または外側(暗いところ)をタップで閉じる */
-['zukan','rank','achOv','misOv','tideOv','tutOv','newsOv'].forEach(id=>{
+['zukan','rank','achOv','misOv','tideOv','tutOv','newsOv','setOv'].forEach(id=>{
  const ov=$(id),card=ov.querySelector('.card');
- const close=()=>{const own=ov.querySelector('#zkClose,#rkClose,#tutGo,#newsOk');if(own)own.click();else ov.classList.add('hide')};
+ const close=()=>{const own=ov.querySelector('#zkClose,#rkClose,#tutGo,#newsOk,#setClose');if(own)own.click();else ov.classList.add('hide')};
  const w=document.createElement('div');w.className='xwrap';w.innerHTML='<button class="xbtn" aria-label="閉じる">×</button>';
  card.prepend(w);w.firstChild.onclick=close;
  ov.addEventListener('click',e=>{if(e.target===ov)close()});
