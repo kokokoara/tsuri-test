@@ -54,6 +54,9 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 .spot b{font-size:19px}.spot span{display:block;font-size:13px}
 .spot.sp{background:#fff1c2;box-shadow:0 4px 0 #d9b34a}
 .spot.lock{opacity:.5}
+.sec{margin:12px 0 4px;font-weight:900;color:#1673a8;text-align:left;border-bottom:2px solid #d6e6f0;padding-bottom:2px}
+.zktabs{display:flex;gap:6px;justify-content:center;margin:6px 0}.zktabs button{border:0;border-radius:10px;padding:8px 12px;font-weight:800;background:#e4eef5;color:#0b3e63}.zktabs button.on{background:#1673a8;color:#fff}
+.zksec{grid-column:1/-1;font-weight:900;color:#1673a8;margin:8px 0 2px;text-align:left;border-bottom:2px solid #d6e6f0}
 .size{font-size:40px;font-weight:900;color:#e0483d}
 .tag{display:inline-block;background:#ffd34d;color:#3a2a00;border-radius:99px;padding:2px 12px;font-weight:800;font-size:14px;margin:2px}
 .stars{color:#f5a700;font-size:18px;letter-spacing:2px}
@@ -135,6 +138,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 <div class="ov hide" id="misOv"><div class="card"><h2>今日のお題</h2><div id="misBody"></div><button class="btn sub" onclick="this.closest('.ov').classList.add('hide')">閉じる</button></div></div>
 <div class="ov hide" id="achOv"><div class="card"><h2>称号・実績</h2><div id="achBody"></div><button class="btn sub" onclick="this.closest('.ov').classList.add('hide')">閉じる</button></div></div>
 <div id="quick" class="hide"><div class="qcard"><div id="qpic"></div><div id="qtxt"></div></div></div>
+<div class="ov hide" id="newsOv"><div class="card" id="newsCard"></div></div>
 <div class="ov hide" id="tutOv"><div class="card" style="text-align:left"><h2 id="tutHead" style="text-align:center"></h2><div id="tutBody"></div><button class="btn" id="tutGo">わかった！釣りを始める</button></div></div>
 <div class="ov hide" id="pickOv"><div class="card"><h2 id="pickHead">釣り場をえらぶ</h2><div id="pickList"></div></div></div>
 <div class="ov hide" id="result"><div class="card" id="resCard"></div></div>
@@ -145,7 +149,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.19-45';
+const VERSION='2026.12.23-46';
 /* ===== 調整用の設定(ここを変えるだけでバランス調整できる) ===== */
 const CFG={
  SAVE_GEN:'2',        /* 図鑑データの世代。全員の記録をリセットしたいときは数字を1つ上げる */
@@ -252,9 +256,61 @@ const FISH=[
  {"n": "リュウグウノツカイ", "min": 200, "max": 500, "t": 5, "s": 3, "p": "s", "r": "N", "tm": "a", "id": "ryugu", "c": "#d0d8de", "sh": "oar", "d": "深海の使者。見つかるとニュースになるほど珍しい"},
  {"n": "シーラカンス", "min": 100, "max": 180, "t": 5, "s": 4.5, "p": "i", "r": "U", "tm": "a", "id": "coela", "c": "#3c5a78", "h": 34, "sp": "#cfe0ee", "fc": "#2c4560", "d": "生きた化石！……なぜ防波堤に!?"},
  {"n": "カジキ", "fs": "jump", "min": 150, "max": 300, "t": 5, "s": 5, "p": "bis", "r": "L", "tm": "a", "id": "kajiki", "lp": "f", "c": "#2c4c8c", "h": 30, "bill": 1, "d": "海の剣士。防波堤から釣れたら伝説になる"}
+,
+ /* ---- ここから枚方湾の新しい魚 ---- */
+ {"n": "オイカワ", "min": 8, "max": 15, "t": 1, "s": 0.8, "p": "fm", "r": "SU", "tm": "d", "id": "oikawa", "sea": "su", "c": "#8fb0c8", "h": 18, "d": "川の人気者。夏のオスは青とピンクの婚姻色で、とても派手になる", "home": "h"},
+ {"n": "モツゴ", "k": "クチボソ", "min": 5, "max": 10, "t": 1, "s": 0.5, "p": "fm", "r": "SU", "tm": "a", "id": "motsugo", "sea": "sp", "c": "#9a9a80", "h": 16, "d": "おちょぼ口の小魚。体の横に黒い線が1本通る", "home": "h"},
+ {"n": "ギンブナ", "k": "フナ", "min": 10, "max": 30, "t": 1, "s": 1.2, "p": "fm", "r": "NU", "tm": "a", "id": "funa", "sea": "sp", "c": "#9aa07a", "h": 26, "d": "「釣りはフナに始まりフナに終わる」と言われる、川釣りの基本", "home": "h"},
+ {"n": "ヌマチチブ", "min": 5, "max": 12, "t": 1, "s": 0.6, "p": "f", "r": "NU", "tm": "a", "id": "numachichibu", "sea": "su", "c": "#6a6450", "h": 18, "d": "ハゼのなかま。エサにすぐ食いつく、汽水域の常連", "home": "h"},
+ {"n": "ウグイ", "min": 15, "max": 35, "t": 1, "s": 1.3, "p": "f", "r": "NUL", "tm": "a", "id": "ugui", "sea": "sp", "c": "#a0a8a8", "h": 22, "lp": "w", "d": "春には体に赤いすじが出る。なんでもよく食べる元気な川魚", "home": "h"},
+ {"n": "ブルーギル", "min": 8, "max": 22, "t": 1, "s": 1, "p": "fm", "r": "SUL", "tm": "a", "id": "bluegill", "sea": "su", "c": "#6a8070", "h": 30, "lp": "w", "d": "エラぶたの先の青黒い点が目印。北アメリカ生まれの外来魚", "home": "h"},
+ {"n": "テナガエビ", "fs": "stick", "min": 6, "max": 12, "t": 1, "s": 0.5, "p": "f", "r": "U", "tm": "n", "id": "tenagaebi", "sea": "su", "c": "#8a7a60", "sh": "puf", "d": "体より長いハサミの腕を持つエビ。夏の淀川の風物詩", "home": "h"},
+ {"n": "モクズガニ", "fs": "stick", "min": 5, "max": 10, "t": 1, "s": 0.8, "p": "f", "r": "NU", "tm": "n", "id": "mokuzugani", "sea": "au", "c": "#6a5a40", "sh": "puf", "d": "ハサミに毛が生えたカニ。上海ガニのなかまで、川と海を行き来する", "home": "h"},
+ {"n": "コイ", "fs": "stick", "min": 30, "max": 90, "t": 2, "s": 3, "p": "fm", "r": "NU", "tm": "a", "id": "koi", "sea": "sp", "c": "#8a7a50", "h": 26, "d": "口のヒゲが2対。大きくなると力が強く、底でぐっと踏んばる", "home": "h"},
+ {"n": "ナマズ", "fs": "stick", "min": 30, "max": 65, "t": 2, "s": 2.4, "p": "fm", "r": "NUL", "tm": "n", "id": "namazu", "sea": "su", "c": "#5a5a40", "sh": "L", "lp": "w", "d": "大きな口と長いヒゲ。夜になると動き出すハンター", "home": "h"},
+ {"n": "ニゴイ", "min": 30, "max": 60, "t": 2, "s": 2.2, "p": "f", "r": "NL", "tm": "a", "id": "nigoi", "sea": "sp", "c": "#a0a090", "h": 20, "lp": "w", "d": "コイに似ているが細長い。淀川にとても多い", "home": "h"},
+ {"n": "ハス", "fs": "dash", "min": 15, "max": 30, "t": 2, "s": 1.8, "p": "f", "r": "L", "tm": "d", "id": "hasu", "sea": "su", "c": "#90a8b0", "h": 20, "lp": "f", "d": "口が「へ」の字に曲がった、コイのなかまでは珍しい魚食魚。琵琶湖・淀川の名物", "home": "h"},
+ {"n": "アユ", "min": 12, "max": 25, "t": 2, "s": 1.4, "p": "f", "r": "S", "tm": "d", "id": "ayu", "sea": "su", "c": "#a0a070", "h": 20, "d": "スイカのような香りがする「香魚」。夏の川を代表する魚", "home": "h"},
+ {"n": "シラウオ", "min": 6, "max": 10, "t": 2, "s": 0.4, "p": "f", "r": "S", "tm": "n", "id": "shirauo", "sea": "sp", "c": "#e0e8e8", "h": 12, "d": "体がすきとおった小さな魚。春先に河口へやってくる", "home": "h"},
+ {"n": "オオクチバス", "k": "ブラックバス", "fs": "jump", "min": 25, "max": 55, "t": 2, "s": 2.4, "p": "fm", "r": "L", "tm": "a", "id": "bass", "sea": "sp", "c": "#5a7040", "h": 28, "lp": "f", "d": "大きな口の外来魚。かかると水面でジャンプしてエラを洗う", "home": "h"},
+ {"n": "カムルチー", "k": "ライギョ", "fs": "stick", "min": 40, "max": 80, "t": 2, "s": 3, "p": "m", "r": "L", "tm": "d", "id": "raigyo", "sea": "su", "c": "#4a4a30", "sh": "L", "lp": "w", "d": "ヘビのような模様の魚。空気を吸って生きられ、水草の中にひそむ", "home": "h"},
+ {"n": "ニホンウナギ", "fs": "stick", "min": 40, "max": 90, "t": 3, "s": 2.6, "p": "f", "r": "NU", "tm": "n", "id": "unagi", "sea": "su", "c": "#4a5040", "sh": "L", "d": "海で生まれ、川をさかのぼって育つ。夜にエサを探して動く", "home": "h"},
+ {"n": "スッポン", "fs": "stick", "min": 20, "max": 40, "t": 3, "s": 3, "p": "fm", "r": "N", "tm": "a", "id": "suppon", "sea": "su", "c": "#6a6a4a", "sh": "flat", "d": "甲羅がやわらかいカメ。一度かみついたら放さない", "home": "h"},
+ {"n": "ガザミ", "k": "ワタリガニ", "fs": "stick", "min": 15, "max": 30, "t": 3, "s": 2.2, "p": "m", "r": "NU", "tm": "n", "id": "gazami", "sea": "au", "c": "#6a7a8a", "sh": "puf", "d": "一番うしろの足がオールの形になっていて、泳ぎが得意なカニ", "home": "h"},
+ {"n": "ハクレン", "fs": "jump", "min": 60, "max": 120, "t": 3, "s": 3.6, "p": "f", "r": "NL", "tm": "d", "id": "hakuren", "sea": "su", "c": "#b0b8b8", "h": 26, "lp": "w", "d": "中国生まれの巨大魚。驚くと水面から何匹も飛び上がる", "home": "h"},
+ {"n": "アリゲーターガー", "fs": "dash", "min": 80, "max": 180, "t": 3, "s": 4, "p": "fm", "r": "L", "tm": "a", "id": "gar", "sea": "su", "c": "#6a6a50", "sh": "L", "lp": "f", "d": "ワニのような口の古代魚。捨てられたものが川で見つかり、ニュースになる外来魚", "home": "h"},
+ {"n": "ビワコオオナマズ", "fs": "stick", "min": 80, "max": 120, "t": 4, "s": 4.4, "p": "fm", "r": "NL", "tm": "n", "id": "biwakoonamazu", "sea": "su", "c": "#4a4a3a", "sh": "L", "lp": "w", "d": "日本最大のナマズ。琵琶湖・淀川にだけすむ、夜の大物", "home": "h"},
+ {"n": "イタセンパラ", "min": 6, "max": 10, "t": 4, "s": 0.5, "p": "m", "r": "U", "tm": "d", "id": "itasenpara", "sea": "au", "c": "#a07090", "h": 30, "rel": 1, "d": "淀川のワンドにすむ国の天然記念物。なぜかモールの横に迷いこんでいた。秋のオスはむらさき色に輝く。記録して、そっと逃がした", "home": "h"},
+ {"n": "オオサンショウウオ", "fs": "stick", "min": 50, "max": 120, "t": 4, "s": 3.4, "p": "f", "r": "N", "tm": "n", "id": "oosanshouuo", "sea": "au", "c": "#5a4a3a", "sh": "flat", "rel": 1, "d": "生きた化石と呼ばれる、特別天然記念物。淀川水系でも見つかる。記録して、そっと逃がした", "home": "h"},
+ {"n": "チョウザメ", "min": 60, "max": 150, "t": 4, "s": 3.6, "p": "m", "r": "N", "tm": "a", "id": "chouzame", "sea": "wi", "c": "#7a8088", "sh": "L", "d": "キャビアの魚。背中に硬いうろこが並ぶ、サメではない古代魚", "home": "h"},
+ {"n": "クマノミ", "min": 6, "max": 12, "t": 2, "s": 0.6, "p": "m", "r": "U", "tm": "d", "id": "kumanomi", "sea": "su", "c": "#e07a30", "h": 26, "d": "オレンジに白い帯。イソギンチャクの中で暮らす。なぜ枚方湾に？", "home": "h"},
+ {"n": "チンアナゴ", "fs": "stick", "min": 25, "max": 40, "t": 2, "s": 1, "p": "m", "r": "NU", "tm": "d", "id": "chinanago", "sea": "su", "c": "#e8e0c8", "sh": "L", "d": "砂から体を出してゆらゆら。引っぱると砂の穴にもぐろうとする", "home": "h"},
+ {"n": "ハリセンボン", "min": 15, "max": 30, "t": 2, "s": 1.2, "p": "fm", "r": "NU", "tm": "a", "id": "harisenbon", "sea": "su", "c": "#c8b890", "sh": "puf", "d": "おこるとふくらんでトゲが立つ。トゲは実際は千本もない", "home": "h"},
+ {"n": "ピラニア", "fs": "dash", "min": 15, "max": 35, "t": 3, "s": 2, "p": "fm", "r": "L", "tm": "a", "id": "piranha", "sea": "su", "c": "#8a8a80", "h": 30, "lp": "f", "d": "鋭い歯の南米の魚。こわいイメージだが、実はけっこう臆病", "home": "h"},
+ {"n": "クロマグロ", "k": "マグロ", "fs": "dash", "min": 100, "max": 250, "t": 4, "s": 4.6, "p": "m", "r": "L", "tm": "d", "id": "maguro", "sea": "wi", "c": "#2a3a5a", "h": 26, "lp": "f", "d": "海の王様。時速80kmで泳ぐと言われる。モールの横で釣れるとは", "home": "h"},
+ {"n": "ピラルク", "fs": "jump", "min": 150, "max": 300, "t": 4, "s": 4.4, "p": "m", "r": "L", "tm": "a", "id": "pirarucu", "sea": "su", "c": "#6a4a3a", "sh": "L", "lp": "w", "d": "アマゾンの巨大古代魚。空気を吸いに水面へ上がってくる", "home": "h"},
+ {"n": "ネッシー", "min": 800, "max": 1500, "t": 5, "s": 5, "p": "f", "r": "L", "tm": "a", "id": "nessie", "c": "#3a4a40", "sh": "L", "d": "海のない枚方に、なぜか湾がある。そしてなぜか、こいつもいる", "home": "h"}
 ];
 const TW={1:30,2:14,3:6,4:3,5:1.2},TF={1:0,2:0,3:.3,4:.55,5:.8};
-FISH.forEach(f=>{f.w=TW[f.t];f.far=TF[f.t];f.win=Math.max(600,1400-f.s*150);f.lp=f.lp||''});
+FISH.forEach(f=>{f.w=TW[f.t];f.far=TF[f.t];f.win=Math.max(600,1400-f.s*150);f.lp=f.lp||'';f.home=f.home||'o'});
+/* ---------- 枚方湾 ----------
+   淀川とつながった、海水と川の水がまざる湾。大阪湾で魚を10種類集めると行ける */
+const HIRA={"n": "枚方湾", "d": "淀川とつながった、海水と川の水がまざる湾。海の魚も川の魚も釣れる。ときどき、ありえへんものも", "unlock": 10, "chinpinRate": 0.12};
+/* 大阪湾から続投する25種。枚方湾での釣り場は、大阪湾の釣り場から読み替える(防波堤→両方/磯→ニトリ前/砂浜→船着場) */
+const HIRA_REUSE=["マアジ", "マイワシ", "カタクチイワシ", "サッパ", "ヒイラギ", "クサフグ", "マハゼ", "チチブ", "カサゴ", "ネズミゴチ", "コノシロ", "メバル", "キビレ", "ボラ", "マコガレイ", "マアナゴ", "マダコ", "カマス", "クロダイ", "スズキ", "タチウオ", "ハモ", "アカエイ", "ブリ", "タツノオトシゴ"],HIRA_MAP={"b": "fm", "i": "m", "s": "f"};
+HIRA_REUSE.forEach(n=>{const f=FISH.find(x=>x.n===n);if(!f)return;let add='';f.p.split('').forEach(c=>{(HIRA_MAP[c]||'').split('').forEach(x=>{if(!add.includes(x))add+=x})});f.p+=add});
+/* 珍品(魚とは別の珍品図鑑)。spot=出る釣り場、rig=出る仕掛け(なければどれでも) */
+const CP_TIER={"1": 50, "2": 22, "3": 18, "4": 8, "5": 2};
+const CP=[{"n": "長靴", "t": 1, "id": "c_nagagutsu", "spot": "fm", "d": "釣りの定番ハズレ。片方だけなのがまた悲しい"}, {"n": "空き缶", "t": 1, "id": "c_akikan", "spot": "fm", "d": "ちゃんと持って帰ろう"}, {"n": "片方だけのサンダル", "t": 1, "id": "c_sandal", "spot": "f", "d": "もう片方は、どこかの誰かが釣るのかもしれない"}, {"n": "ビニール傘", "t": 1, "id": "c_kasa", "spot": "f", "d": "なぜか重い。ずっしり水を吸っている"}, {"n": "メガネ", "t": 2, "id": "c_megane", "spot": "f", "d": "「あれ、メガネどこいった？」と言っていた人がいた気がする"}, {"n": "目印チャーム", "t": 2, "id": "c_charm", "spot": "m", "d": "誰かの大事な目印。落とし主はきっと探している"}, {"n": "チョコクロ", "t": 3, "id": "c_chococro", "spot": "m", "d": "サクサクのクロワッサンにチョコ。水にぬれてもなぜかおいしそう"}, {"n": "ペッパーランチ(M)", "t": 3, "id": "c_pepperlunch", "spot": "m", "d": "ジュージュー鳴っている。Mサイズなのがリアル"}, {"n": "神座のラーメン", "t": 3, "id": "c_kamukura", "spot": "m", "d": "白菜たっぷり、やさしいスープ。湾の中でも冷めていない"}, {"n": "ワンピースカード", "t": 3, "id": "c_opcard", "spot": "f", "d": "スリーブに入っていて無事だった。レアかどうかは、裏返すまでわからない"}, {"n": "au Certified iPhone 15", "t": 3, "id": "c_iphone15", "spot": "f", "d": "auの認定中古品。品質チェック済みなので、水没しても…いや、それはさすがに"}, {"n": "ディズニーペアチケット", "t": 4, "id": "c_disney", "spot": "m", "d": "ペアで1枚。誰と行くかが一番の問題"}, {"n": "ユニバのエクスプレスパス", "t": 4, "id": "c_usjexpress", "spot": "f", "d": "待ち時間よ、さようなら。釣りの待ち時間は短くならない"}, {"n": "Galaxy Z Fold8 Ultra", "t": 4, "id": "c_galaxyfold", "spot": "f", "d": "折りたたみの最上位モデル。開いたら湾が広く見えた"}, {"n": "ボクシー", "t": 5, "id": "c_voxy", "spot": "m", "rig": "S", "d": "モールの駐車場から、どうやって海に？ 竿はなぜ折れなかったのか"}];
+CP.forEach(c=>{c.cp=1;c.s=c.t>=5?.85:.3+c.t*.08;c.min=0;c.max=0;c.tm='a';c.r=c.rig||'SNUL';c.p=c.spot;c.win=1000;c.lp=''});
+const TRASH=['c_nagagutsu','c_akikan','c_sandal','c_kasa'];  /* ゴミは持ち帰ろう、の一言を出す */
+/* 特別な演出(かかった瞬間は正体を隠す) */
+const FX={'ネッシー':{hook:'湖の…いや、\nこの湾の怪物の予感……！',reel:4},'ボクシー':{hook:'とんでもない重量……！',reel:3,heavy:.6}};
+/* 天然記念物は記録して逃がす */
+const isRel=f=>!!f.rel;
+const osakaFound=()=>FISH.filter(f=>f.home==='o'&&ZK[f.n]).length;
+const hiraFound=()=>FISH.filter(f=>f.home==='h'&&ZK[f.n]).length;
+const hiraOpen=()=>osakaFound()>=HIRA.unlock;
 /* 表示名:関西名があればカッコで付ける */
 const dn=f=>f.n+(f.k?'('+f.k+')':'');
 /* ファイトの個性 fs:run=左右に走る stick=張りつく jump=跳ねる dash=猛ダッシュ squid=イカ */
@@ -262,7 +318,9 @@ const FSN={run:'左右に走る',stick:'岩や底に張りつく',jump:'ジャ�
 /* 旬 */
 const SEAN={sp:'春',su:'夏',au:'秋',wi:'冬'};
 const curSea=()=>{const m=new Date().getMonth()+1;return m>=3&&m<=5?'sp':m<=8&&m>=6?'su':m>=9&&m<=11?'au':'wi'};
-const SPOTS={b:{n:'防波堤',d:'足場がよく、どの仕掛けも使える。種類がいちばん多い',rigs:'SNUL'},i:{n:'磯',d:'岩場の強者ぞろい。ウキ釣りとルアーで挑む',rigs:'UL'},s:{n:'砂浜',d:'遠投で底の魚やフィッシュイーターを狙う',rigs:'NL'}};
+const SPOTS={b:{a:'o',n:'防波堤',d:'足場がよく、どの仕掛けも使える。種類がいちばん多い',rigs:'SNUL'},i:{a:'o',n:'磯',d:'岩場の強者ぞろい。ウキ釣りとルアーで挑む',rigs:'UL'},s:{a:'o',n:'砂浜',d:'遠投で底の魚やフィッシュイーターを狙う',rigs:'NL'},
+ f:{a:'h',n:'枚方湾(船着場)',d:'くらわんか舟が着いた昔の船着場。淀川の流れが入りこみ、川の大物も集まる',rigs:'SNUL'},
+ m:{a:'h',n:'枚方湾(ニトリ前)',d:'湾の端っこ。モールのすぐ横が海になっている。海の大物と外来魚が多い',rigs:'SNUL'}};
 const RIGS={
  S:{n:'サビキ',d:'足元に落として、しゃくってまき餌。小魚の群れが鈴なりに',range:[5,10]},
  N:{n:'ちょい投げ',d:'遠投して底をゆっくりズル引き。竿先のアタリで合わせる',range:[15,50]},
@@ -272,7 +330,10 @@ const SPECIALS=[
  {id:'kurage',n:'光るクラゲ仕掛け',need:10,rig:'S',spot:'b',fish:'マンボウ'},
  {id:'shinkai',n:'深海の発光エサ',need:20,rig:'N',spot:'s',fish:'リュウグウノツカイ'},
  {id:'kodai',n:'古代のエサ',need:30,rig:'U',spot:'i',fish:'シーラカンス'},
- {id:'densetsu',n:'伝説のルアー',need:40,rig:'L',spot:'',fish:'カジキ'}];
+ {id:'densetsu',n:'伝説のルアー',need:40,rig:'L',spot:'bis',fish:'カジキ'},
+ /* 枚方湾 */
+ {id:'hirakata_densetsu',n:'枚方伝説のルアー',rig:'L',spot:'f',fish:'ネッシー',ok:()=>hiraFound()>=20,nt:'枚方湾の新しい魚を20種集めると解放',d:'淀川に古くから伝わる、怪物を呼ぶというルアー'},
+ {id:'neodymium',n:'ネオジムサビキ',rig:'S',spot:'m',cp:'c_voxy',ok:()=>cpFound()>=10,nt:'珍品を10種集めると解放',d:'超強力な磁石つき。とんでもなく重い何かを吸いつける…かもしれない'}];
 const TMN={d:'昼',n:'夜',a:'いつでも'};
 /* 調整ページ(tune.html)で決めた値があれば上書き */
 try{const t=JSON.parse(localStorage.getItem('furifuri_tune')||'{}');['LURE_SINK','LURE_SLOW','LURE_MAX'].forEach(k=>{if(typeof t[k]==='number')CFG[k]=t[k]})}catch(e){}
@@ -292,8 +353,10 @@ addEventListener('resize',resize);resize();
 if(ls('furifuri_gen')!==CFG.SAVE_GEN){['zk','stats','ach'].forEach(k=>ls('furifuri_'+k,'{}'));['trail','mis'].forEach(k=>ls('furifuri_'+k,'null'));ls('furifuri_bait','0');ls('furifuri_title','');ls('furifuri_xt','0');ls('furifuri_gen',CFG.SAVE_GEN)}
 let ZK={};try{ZK=JSON.parse(ls('furifuri_zk')||'{}')}catch(e){}
 const found=()=>FISH.filter(f=>ZK[f.n]).length;
-const spOK=sp=>found()>=sp.need;
-const curSP=()=>SPECIALS.find(s=>s.id===SPC&&spOK(s)&&s.rig===RIG&&(!s.spot||s.spot===SPOT));
+if(SPOTS[SPOT].a==='h'&&!(FISH.filter(f=>f.home==='o'&&ZK[f.n]).length>=HIRA.unlock)){SPOT='b';if(!SPOTS.b.rigs.includes(RIG))RIG='U'}
+const spOK=sp=>sp.ok?sp.ok():found()>=sp.need;
+const spNT=sp=>sp.nt||'図鑑を'+sp.need+'種集めると解放';
+const curSP=()=>SPECIALS.find(s=>s.id===SPC&&spOK(s)&&s.rig===RIG&&(!s.spot||s.spot.includes(SPOT)));
 function showHud(){$('zkBtn').textContent='図鑑 '+found()+'/'+FISH.length;const sp=curSP();$('spotBtn').textContent=SPOTS[SPOT].n+'・'+(sp?sp.n:RIGS[RIG].n)+' ▼'}
 
 /* ---------- 時間帯(関西の日の出・日の入り目安) ---------- */
@@ -419,7 +482,8 @@ const HINTS0={
  U:'投げてウキを浮かべる。強く振るほど遠くへ',
  L:'遠くへ投げて、巻き続けて誘う。強く振るほど遠くへ'};
 const HINTS=new Proxy(HINTS0,{get:(o,k)=>FG()?String(o[k]).replace('弱く振ってもOK','ゆっくりスワイプでもOK').replace('強く振るほど','速くスワイプするほど'):o[k]});
-function ready(){S={st:'ready'};panel('hint');msg(TX('スマホを振って\nキャスト！','上にスワイプして\nキャスト！'));hint(HINTS[RIG]);showHud()}
+function ready(){S={st:'ready'};panel('hint');msg(TX('スマホを振って\nキャスト！','上にスワイプして\nキャスト！'));hint(HINTS[RIG]);showHud();
+ if(SPOTS[SPOT].a==='h'&&!ls('furifuri_hira_tip')){ls('furifuri_hira_tip','1');setTimeout(()=>{if(S.st==='ready')msg('ようこそ'+HIRA.n+'へ！\n海の魚も川の魚も釣れる。\nときどき「珍品」も…？',3200)},1200)}}
 function cast(peak){
  const power=Math.max(0,Math.min(1,(peak-FLICK)/1500)),[a,b]=RIGS[RIG].range;
  S={st:'casting',t0:performance.now(),power,dist:a+(b-a)*power,shake:0};
@@ -485,8 +549,22 @@ function pickFish(lp){
  for(let i=0;i<FISH.length;i++){r-=ws[i];if(r<=0&&ws[i]>0)return FISH[i]}
  return FISH.find((f,i)=>ws[i]>0)||FISH[2];
 }
+/* 珍品を1つ選ぶ:★ごとの割合で選んでから、その★の中で選ぶ。まだ釣っていない珍品は出やすい */
+function pickCP(){
+ const sp=curSP();
+ const L=CP.filter(c=>c.spot.includes(SPOT)&&(!c.rig||c.rig===RIG));if(!L.length)return null;
+ const tiers=[...new Set(L.map(c=>c.t))];
+ const tw=t=>CP_TIER[t]*(sp&&sp.cp&&L.some(c=>c.t===t&&c.id===sp.cp)?CFG.SPECIAL_UP:1);
+ let r=Math.random()*tiers.reduce((a,t)=>a+tw(t),0),T=tiers[0];
+ for(const t of tiers){r-=tw(t);if(r<=0){T=t;break}}
+ const I=L.filter(c=>c.t===T),iw=c=>cpCnt(c.id)?1:CFG.UNFOUND_BONUS;
+ let q=Math.random()*I.reduce((a,c)=>a+iw(c),0);
+ for(const c of I){q-=iw(c);if(q<=0)return c}
+ return I[0];
+}
 function bite(now,lp){
- S.fish=pickFish(lp);preloadFish(S.fish);S.st='bite';
+ const cp=SPOTS[SPOT].a==='h'&&Math.random()<HIRA.chinpinRate?pickCP():null;
+ S.fish=cp||pickFish(lp);preloadFish(S.fish);S.st='bite';
  S.biteEnd=now+(RIG==='S'?1700:RIG==='L'?650:S.fish.win);
  S.tipKick=S.biteEnd;
  if(RIG==='L'){SND.gon();vib(250);flash(.7,140);msg('ゴンッ！\n合わせろ！')}
@@ -495,16 +573,22 @@ function bite(now,lp){
 }
 function hook(){
  const now=performance.now();
- const school=RIG==='S'&&S.fish.t<=2&&S.fish.s<=1.3;
+ const fx=FX[S.fish.n],isCP=!!S.fish.cp;
+ const school=!isCP&&RIG==='S'&&S.fish.t<=2&&S.fish.s<=1.3;
  const cnt=school?1+(Math.random()<.45?1:0)+(Math.random()<.2?1:0):1;
  /* サビキは底から巻き上げる分、巻く距離を長めにとる */
  const D=RIG==='L'||RIG==='N'?S.D:RIG==='S'?CFG.SABIKI_DEPTH[0]+Math.random()*(CFG.SABIKI_DEPTH[1]-CFG.SABIKI_DEPTH[0]):S.dist;
- const tr=trail();const nushi=Math.random()<(tr&&tr.fish===S.fish.n?CFG.TRAIL_NUSHI:CFG.NUSHI_RATE);
- const rr=!nushi&&CFG.RARE_REEL[S.fish.t]||0;
+ const tr=trail();const nushi=!isCP&&!fx&&Math.random()<(tr&&tr.fish===S.fish.n?CFG.TRAIL_NUSHI:CFG.NUSHI_RATE);
+ const rr=fx?fx.reel:(!nushi&&!isCP&&CFG.RARE_REEL[S.fish.t]||0);
  const sq=S.fish.fs==='squid';
  const DD=(sq?CFG.SQUID.REEL:1)*(nushi?D*(CFG.NUSHI_REEL[0]+Math.random()*(CFG.NUSHI_REEL[1]-CFG.NUSHI_REEL[0])):rr?D*rr:D);
  Object.assign(S,{st:'fight',mode:'run',cut:0,jumpAt:0,jumpChk:true,D:DD,D0:DD,cnt:nushi||rr?1:cnt,nushi,hide:nushi||!!rr,jet:0,nextJet:now+1800+Math.random()*1500,ink:[],ft0:now,maxR:0,spurt:false,T:30,run:false,next:now+1200+Math.random()*1500,slack:0,rate:0,turns:0});
- if(nushi){
+ if(fx){
+  /* ネッシー:暗くなって低いうなり。ボクシー:ドスンと重い */
+  if(S.fish.n==='ネッシー'){$('flash').style.background='#0a1420';flash(.8,1400);setTimeout(()=>$('flash').style.background='#fff',1800);tone(55,1.4,'sine',.5);tone(82,1.2,'sine',.3,null,.3);vib([600,150,600])}
+  else{SND.gon();setTimeout(SND.gon,250);setTimeout(SND.gon,500);SHAKE=performance.now()+900;vib([500,100,500,100,500])}
+  msg(fx.hook,2600);
+ }else if(nushi){
   SND.gon();setTimeout(SND.gon,300);vib([400,100,400]);
   $('flash').style.background='#000';flash(.75,700);setTimeout(()=>$('flash').style.background='#fff',1000);
   msg('ヌシの予感……\n重さが違う！',2400);
@@ -528,11 +612,12 @@ function lost(t,snd){
 }
 function recover(t){S.st='miss';panel('hint');msg(t);hint('');setTimeout(()=>{if(S.st==='miss')ready()},1400)}
 function caught(){
+ if(S.fish&&S.fish.cp){cpCaught();return}
  if(S.fish&&S.fish.fs==='squid')inkSplash();
  const f=S.fish,n=S.cnt||1;S.st='result';panel('hint');msg('');
  const ftime=((performance.now()-(S.ft0||performance.now()))/1000).toFixed(1),fmax=(S.maxR||0).toFixed(1);
  noise(.5,.5,1800);tone(180,.3,'sine',.25,90);SHAKE=performance.now()+350;vib(120);
- const before=found();
+ const before=found(),spB=SPECIALS.map(spOK),hiraB=hiraOpen();
  let size=0,big=false;const nushi=!!S.nushi;
  if(nushi)size=+(f.max*(1.5+Math.random()*.5)).toFixed(1);
  else for(let i=0;i<n;i++){
@@ -544,12 +629,12 @@ function caught(){
  if(nushi){rec.nushi=Math.max(rec.nushi||0,size);const tr=trail();if(tr&&tr.fish===f.n)ls('furifuri_trail','null')}
  ZK[f.n]=rec;ls('furifuri_zk',JSON.stringify(ZK));
  LAST=LAST.n===f.n?{n:f.n,k:LAST.k+1}:{n:f.n,k:1};
- const unlocked=SPECIALS.filter(s=>before<s.need&&found()>=s.need);
+ const unlocked=SPECIALS.filter((s,i)=>!spB[i]&&spOK(s)),hiraNew=!hiraB&&hiraOpen();
  const AF=afterCatch(f,n,size,big,nushi);
  announce(AF.fin.map(x=>'お題クリア！\n'+x).concat(AF.ach.map(a=>'称号獲得！\n【'+a.t+'】')));
  showHud();sync('sync');
  /* 登録済みの★1はテンポよく */
- if(f.t===1&&!first&&!big&&!nushi&&!unlocked.length){
+ if(f.t===1&&!first&&!big&&!nushi&&!unlocked.length&&!hiraNew){
   S.st='toast';tone(880,.12,'triangle',.18);tone(1175,.18,'triangle',.18,null,.1);
   /* 画像つきの小さなカードを出して、すぐ次へ(タップで早送り) */
   $('qpic').innerHTML=fishPic(f,'');
@@ -573,14 +658,48 @@ function caught(){
   (big?'<span class="tag" style="background:#f5a700;color:#fff;font-size:16px">特大サイズ！</span>':'')+
   (n>1?'<span class="tag">鈴なり！</span>':'')+
   (f.t===5?'<span class="tag" style="background:#e0483d;color:#fff">超レア！</span>':'')+
+  (isRel(f)?'<span class="tag" style="background:#1a9a50;color:#fff">天然記念物</span>':'')+
   (first?'<span class="tag">はじめて釣った！</span>':best?'<span class="tag">自己ベスト更新！</span>':'')+
   '<p style="font-size:14px">'+f.d+'</p>'+
   '<p style="font-weight:800;margin:8px 0">ファイト時間 '+ftime+'秒 / 最高 '+fmax+'回転/秒</p>'+
   (!first&&!best?'<p class="note">自己ベスト '+rec.best+'cm</p>':'')+
-  unlocked.map(s=>'<p style="background:#fff1c2;border-radius:12px;padding:8px;font-weight:800">新しい仕掛け「'+s.n+'」を手に入れた！<br><span class="note">'+(s.spot?SPOTS[s.spot].n+'・':'')+RIGS[s.rig].n+'で使える。何かが釣れやすくなるらしい…</span></p>').join('')+
+  unlocked.map(s=>'<p style="background:#fff1c2;border-radius:12px;padding:8px;font-weight:800">新しい仕掛け「'+s.n+'」を手に入れた！<br><span class="note">'+(s.spot?s.spot.split('').map(c=>SPOTS[c].n).join('・')+'・':'')+RIGS[s.rig].n+'で使える。何かが釣れやすくなるらしい…</span></p>').join('')+
+  (hiraNew?'<p style="background:#dff3e6;border-radius:12px;padding:8px;font-weight:800">新しい釣り場「'+HIRA.n+'」に行けるようになった！<br><span class="note">画面上の釣り場ボタンから選べます</span></p>':'')+
   '<button class="btn" id="again">もう一回釣る</button>';
  $('result').classList.remove('hide');
  $('again').onclick=()=>{$('result').classList.add('hide');ready()};
+ },450);
+}
+/* 珍品を釣り上げた */
+function cpCaught(){
+ const f=S.fish;S.st='result';panel('hint');msg('');
+ noise(.5,.5,1800);tone(180,.3,'sine',.25,90);SHAKE=performance.now()+(f.t>=5?900:350);vib(f.t>=5?[300,80,300,80,500]:120);
+ const first=!cpCnt(f.id),spB=SPECIALS.map(spOK);
+ STAT.cp=STAT.cp||{};STAT.cp[f.id]=cpCnt(f.id)+1;saveStat();
+ const ach=checkAch(),unl=SPECIALS.filter((s,i)=>!spB[i]&&spOK(s));
+ announce(ach.map(a=>'称号獲得！\n【'+a.t+'】'));
+ showHud();sync('sync');
+ const trash=TRASH.includes(f.id),eco='<span class="note" style="display:block">ゴミは持ち帰ろう</span>';
+ /* 2回目以降の★1・★2はテンポよく */
+ if(!first&&f.t<=2&&!unl.length){
+  S.st='toast';tone(520,.15,'triangle',.18);
+  $('qpic').innerHTML=fishPic(f,'');
+  $('qtxt').innerHTML='<b>'+f.n+'</b> <span class="tag" style="background:#7a4cc2;color:#fff">珍品</span><br>'+(f.id==='c_nagagutsu'?'また長靴か…':'これで'+cpCnt(f.id)+'回目')+(trash?eco:'');
+  $('quick').classList.remove('hide');
+  const done=()=>{$('quick').classList.add('hide');$('quick').onclick=null;if(S.st==='toast')ready()};
+  $('quick').onclick=done;setTimeout(done,2000);return;
+ }
+ setTimeout(()=>{
+  SND.fan();flash(.5,200);if(f.t>=4)setTimeout(()=>{SND.fan();flash(.7,250)},600);
+  $('resCard').innerHTML='<p class="note">'+(f.t>=5?'な、なんだこれは…！':'釣り上げた…？')+'</p>'+fishPic(f,f.t>=5?'gold':'')+
+   '<h2>'+f.n+'</h2><span class="tag" style="background:#7a4cc2;color:#fff">珍品</span>'+(f.t>=5?'<span class="tag" style="background:#e0483d;color:#fff">超レア！</span>':'')+
+   '<div class="stars">'+stars(f)+'</div>'+(first?'<span class="tag">はじめて釣った！</span>':'<p class="note">これで'+cpCnt(f.id)+'回目</p>')+
+   '<p style="font-size:14px">'+f.d+'</p>'+(trash?eco:'')+
+   '<p style="font-weight:800;margin:8px 0">珍品図鑑 '+cpFound()+' / '+CP.length+'</p>'+
+   unl.map(s=>'<p style="background:#fff1c2;border-radius:12px;padding:8px;font-weight:800">新しい仕掛け「'+s.n+'」を手に入れた！<br><span class="note">'+(s.spot?SPOTS[s.spot[0]].n+'・':'')+RIGS[s.rig].n+'で使える。'+(s.d||'')+'</span></p>').join('')+
+   '<button class="btn" id="again">もう一回釣る</button>';
+  $('result').classList.remove('hide');
+  $('again').onclick=()=>{$('result').classList.add('hide');ready()};
  },450);
 }
 const stars=f=>'★'.repeat(f.t);
@@ -590,6 +709,7 @@ function spots(f,cx,cy,rx,ry,n){let s='';for(let i=0;i<n;i++){const a=i*2.39996,
 /* 魚の画像(img/01.jpg〜50.jpg)。読み込めないときはプログラムで描いた絵に切り替える */
 const imgSrc=f=>'img/'+f.id+'.jpg?v='+encodeURIComponent(VERSION); /* 魚ごとの画像。更新時に古い画像が残らないよう版番号つき */
 function fishPic(f,cls){
+ if(f.cp)return '<div class="fpic '+(cls||'')+'"><img src="'+imgSrc(f)+'" alt="'+f.n+'" loading="lazy" onerror="this.style.visibility=\'hidden\'"></div>';
  return '<div class="fpic '+(cls||'')+'"><img src="'+imgSrc(f)+'" alt="'+f.n+'" loading="lazy" onerror="this.parentNode.outerHTML=\'<div class=&quot;fishart&quot;>\'+window.__fsvg('+FISH.indexOf(f)+')+\'</div>\'"></div>';
 }
 window.__fsvg=i=>fishSVG(FISH[i]);
@@ -639,12 +759,23 @@ function fishSVG(f){
   eyeS(34,46-h*.15,f.eye||7)+close;
 }
 
+let ZKTAB='fish';
 function renderZukan(){
- $('zkHead').innerHTML='釣り図鑑 '+found()+' / '+FISH.length+'<br><span style="font-size:14px">ヌシ討伐 '+FISH.filter(f=>ZK[f.n]&&ZK[f.n].nushi).length+' / '+FISH.length+'</span>';
- $('zkList').innerHTML=FISH.map((f,i)=>{const r=ZK[f.n];
+ const tabs='<div class="zktabs"><button data-z="fish" class="'+(ZKTAB==='fish'?'on':'')+'">魚 '+found()+'/'+FISH.length+'</button><button data-z="cp" class="'+(ZKTAB==='cp'?'on':'')+'">珍品 '+cpFound()+'/'+CP.length+'</button></div>';
+ if(ZKTAB==='cp'){
+  $('zkHead').innerHTML='珍品図鑑 '+cpFound()+' / '+CP.length+tabs;
+  $('zkList').innerHTML=(hiraOpen()?'':'<p class="zksec" style="border:0">'+HIRA.n+'で釣れるらしい…</p>')+CP.map((c,i)=>{const n=cpCnt(c.id);
+   const hp='<br><span class="hintp">'+c.spot.split('').map(x=>SPOTS[x].n).join('・')+(c.rig?'<br>'+RIGS[c.rig].n+'だけ':'')+'</span>';
+   return n?'<div>'+fishPic(c,'')+'No.'+(i+1)+' '+c.n+'<br><span class="stars" style="font-size:12px">'+stars(c)+'</span><br><span class="note">'+n+'回</span>'+hp+'</div>'
+    :'<div class="no"><svg viewBox="0 0 10 4"></svg>No.'+(i+1)+' ？？？<br><span class="stars" style="font-size:12px">'+stars(c)+'</span>'+hp+'</div>'}).join('');
+ }else{
+ $('zkHead').innerHTML='釣り図鑑 '+found()+' / '+FISH.length+'<br><span style="font-size:14px">ヌシ討伐 '+FISH.filter(f=>ZK[f.n]&&ZK[f.n].nushi).length+' / '+FISH.length+'</span>'+tabs;
+ $('zkList').innerHTML=FISH.map((f,i)=>{const r=ZK[f.n];const sec=i===0?'<p class="zksec">大阪湾の魚</p>':f.home==='h'&&FISH[i-1].home!=='h'?'<p class="zksec">'+HIRA.n+'の生き物</p>':'';
   const hp='<br><span class="hintp">'+f.p.split('').map(c=>SPOTS[c].n).join('・')+'<br>'+f.r.split('').map(c=>RIGS[c].n).join('・')+' / '+(f.t===5?'超レア':TMN[f.tm])+(r?'<br>引き:'+FSN[f.fs||'run']:'')+(f.sea?'<br>旬:'+SEAN[f.sea]+(f.sea===curSea()?' <b style="color:#1a9a50">今が旬！</b>':''):'')+'</span>';
-  return r?'<div>'+fishPic(f,r.nushi?'nushi':'')+'No.'+(i+1)+' '+dn(f)+'<br><span class="note">'+r.count+'匹 / 最大'+r.best+'cm'+(r.big?'<br>特大 '+r.big+'回':'')+'</span>'+(r.nushi?'<br><span class="tag" style="background:#1d1d2b;color:#ffd34d;font-size:11px">ヌシ討伐 '+r.nushi+'cm</span>':'')+hp+'</div>'
-   :'<div class="no"><svg viewBox="0 0 10 4"></svg>No.'+(i+1)+' ？？？<br><span class="stars" style="font-size:12px">'+stars(f)+'</span>'+hp+'</div>'}).join('');
+  return sec+(r?'<div>'+fishPic(f,r.nushi?'nushi':'')+'No.'+(i+1)+' '+dn(f)+'<br><span class="note">'+r.count+'匹 / 最大'+r.best+'cm'+(r.big?'<br>特大 '+r.big+'回':'')+'</span>'+(r.nushi?'<br><span class="tag" style="background:#1d1d2b;color:#ffd34d;font-size:11px">ヌシ討伐 '+r.nushi+'cm</span>':'')+hp+'</div>'
+   :'<div class="no"><svg viewBox="0 0 10 4"></svg>No.'+(i+1)+' ？？？<br><span class="stars" style="font-size:12px">'+stars(f)+'</span>'+hp+'</div>')}).join('');
+ }
+ $('zkHead').querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{ZKTAB=b.dataset.z;renderZukan();$('zukan').querySelector('.card').scrollTop=0});
 }
 $('zkBtn').onclick=()=>{renderZukan();$('zukan').classList.remove('hide')};
 $('zkClose').onclick=()=>$('zukan').classList.add('hide');
@@ -732,18 +863,24 @@ $('rkClose').onclick=()=>{try{document.activeElement&&document.activeElement.blu
 
 function openSpots(){
  $('pickHead').textContent='釣り場をえらぶ';
- $('pickList').innerHTML=Object.keys(SPOTS).map(k=>{const fs=FISH.filter(f=>f.p.includes(k));const got=fs.filter(f=>ZK[f.n]).length;
-  return '<button class="spot" data-k="'+k+'"><b>'+SPOTS[k].n+'</b>'+(k===SPOT?' (いまここ)':'')+'<span>'+SPOTS[k].d+'</span><span>使える仕掛け:'+SPOTS[k].rigs.split('').map(c=>RIGS[c].n).join('・')+'</span><span>発見 '+got+' / '+fs.length+'種</span></button>'}).join('');
- $('pickList').querySelectorAll('.spot').forEach(b=>b.onclick=()=>{SPOT=b.dataset.k;ls('furifuri_spot',SPOT);openRigs()});
+ const btn=k=>{const fs=FISH.filter(f=>f.p.includes(k));const got=fs.filter(f=>ZK[f.n]).length;
+  const cps=CP.filter(c=>c.spot.includes(k)),cg=cps.filter(c=>cpCnt(c.id)).length;
+  return '<button class="spot" data-k="'+k+'"><b>'+SPOTS[k].n+'</b>'+(k===SPOT?' (いまここ)':'')+'<span>'+SPOTS[k].d+'</span><span>使える仕掛け:'+SPOTS[k].rigs.split('').map(c=>RIGS[c].n).join('・')+'</span><span>発見 '+got+' / '+fs.length+'種'+(cps.length?'・珍品 '+cg+' / '+cps.length:'')+'</span></button>'};
+ const keys=a=>Object.keys(SPOTS).filter(k=>SPOTS[k].a===a);
+ let h='<p class="sec">大阪湾</p>'+keys('o').map(btn).join('')+'<p class="sec">'+HIRA.n+'</p>';
+ h+=hiraOpen()?'<p class="note" style="margin:0 0 6px">'+HIRA.d+'</p>'+keys('h').map(btn).join('')
+  :'<button class="spot lock" disabled><b>🔒 '+HIRA.n+'</b><span>'+HIRA.d+'</span><span>大阪湾で魚を'+HIRA.unlock+'種類集めると行ける(あと'+(HIRA.unlock-osakaFound())+'種)</span></button>';
+ $('pickList').innerHTML=h;
+ $('pickList').querySelectorAll('.spot[data-k]').forEach(b=>b.onclick=()=>{SPOT=b.dataset.k;ls('furifuri_spot',SPOT);openRigs()});
  $('pickOv').classList.remove('hide');
 }
 function openRigs(){
  $('pickHead').textContent=SPOTS[SPOT].n+'の仕掛け';
  let h=SPOTS[SPOT].rigs.split('').map(k=>{const fs=FISH.filter(f=>f.p.includes(SPOT)&&f.r.includes(k));const got=fs.filter(f=>ZK[f.n]).length;
   return '<button class="spot" data-r="'+k+'" data-s=""><b>'+RIGS[k].n+'</b><span>'+RIGS[k].d+'</span><span>発見 '+got+' / '+fs.length+'種</span></button>'}).join('');
- SPECIALS.filter(s=>SPOTS[SPOT].rigs.includes(s.rig)&&(!s.spot||s.spot===SPOT)).forEach(s=>{
-  h+=spOK(s)?'<button class="spot sp" data-r="'+s.rig+'" data-s="'+s.id+'"><b>'+s.n+'</b><span>特殊仕掛け('+RIGS[s.rig].n+')。何かが釣れやすくなるらしい…</span></button>'
-   :'<button class="spot lock" disabled><b>？？？</b><span>図鑑を'+s.need+'種集めると解放</span></button>'});
+ SPECIALS.filter(s=>SPOTS[SPOT].rigs.includes(s.rig)&&(!s.spot||s.spot.includes(SPOT))).forEach(s=>{
+  h+=spOK(s)?'<button class="spot sp" data-r="'+s.rig+'" data-s="'+s.id+'"><b>'+s.n+'</b><span>特殊仕掛け('+RIGS[s.rig].n+')。'+(s.d?s.d:'何かが釣れやすくなるらしい…')+'</span></button>'
+   :'<button class="spot lock" disabled><b>？？？</b><span>'+spNT(s)+'</span></button>'});
  h+='<button class="btn sub" id="backSpot">釣り場をえらびなおす</button>';
  $('pickList').innerHTML=h;
  $('pickList').querySelectorAll('.spot[data-r]').forEach(b=>b.onclick=()=>{RIG=b.dataset.r;SPC=b.dataset.s;ls('furifuri_rig',RIG);ls('furifuri_sp',SPC);$('pickOv').classList.add('hide');if(!ls('furifuri_tut_'+RIG))openTut(true);else ready()});
@@ -824,9 +961,9 @@ const todayKey=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth(
 function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function makeMissions(day){
  const r=rng(day*7919),pick=a=>a[Math.floor(r()*a.length)],sea=curSea();
- const pool=FISH.filter(f=>f.t<=3&&(!f.sea||f.sea===sea));
+ const pool=FISH.filter(f=>f.home==='o'&&f.t<=3&&(!f.sea||f.sea===sea));
  const f1=pick(pool),cnt=f1.t===1?3:1;
- const pool2=FISH.filter(f=>f.t<=2&&f!==f1&&(!f.sea||f.sea===sea));
+ const pool2=FISH.filter(f=>f.home==='o'&&f.t<=2&&f!==f1&&(!f.sea||f.sea===sea));
  const f2=pick(pool2),th=Math.round(f2.min+(f2.max-f2.min)*.6);
  const conds=[
   {k:'spot',v:'i',n:5,t:'磯で5匹釣る'},{k:'spot',v:'s',n:5,t:'砂浜で5匹釣る'},{k:'spot',v:'b',n:8,t:'防波堤で8匹釣る'},
@@ -849,7 +986,7 @@ function openMis(){
  $('misBody').innerHTML=MIS.map((m,i)=>{const p=Math.min(m.n,st.p[i]),ok=st.done[i];
   return '<div style="text-align:left;background:'+(ok?'#e6f9ec':'#eef4f8')+';border-radius:12px;padding:10px;margin:8px 0"><b>'+(ok?'✓ ':'')+misText(m,ok)+'</b>'+
    '<div class="bar" style="background:#dfe8ef;margin-top:6px;height:10px"><i style="display:block;height:100%;width:'+(p/m.n*100)+'%;background:'+(ok?'#1a9a50':'#1673a8')+';border-radius:8px"></i></div>'+
-   '<span class="note">'+p+' / '+m.n+' ・ ごほうび:特製エサ5投'+(m.f?'<br>ヒント:'+m.f.p.split('').map(c=>SPOTS[c].n).join('・')+' / '+m.f.r.split('').map(c=>RIGS[c].n).join('・')+' / '+TMN[m.f.tm]:'')+'</span></div>'}).join('')+
+   '<span class="note">'+p+' / '+m.n+' ・ ごほうび:特製エサ5投'+(m.f?'<br>ヒント:'+m.f.p.split('').filter(c=>SPOTS[c].a==='o').map(c=>SPOTS[c].n).join('・')+' / '+m.f.r.split('').map(c=>RIGS[c].n).join('・')+' / '+TMN[m.f.tm]:'')+'</span></div>'}).join('')+
   '<p class="note" style="text-align:left">3つ全部クリアすると、さらに特製エサ10投。特製エサは投げるたびに1つ使い、まだ釣っていない魚と★3以上の魚が2倍出やすくなります。お題は毎日0時に変わり、みんな同じお題です。</p>'+
   '<p style="font-weight:800">特製エサ 残り '+bait()+'投</p>';
  $('misOv').classList.remove('hide');
@@ -879,8 +1016,11 @@ function misProgress(f,n,size,ctx){
 
 /* ==================== 称号・実績 ==================== */
 let STAT={};try{STAT=JSON.parse(ls('furifuri_stats')||'{}')}catch(e){}
-STAT=Object.assign({total:0,night:0,mazume:0,ootide:0,tidegood:0,spot:{b:0,i:0,s:0},rig:{S:0,N:0,U:0,L:0},suzu:0,big:0,nushi:0,maxR:0,mis:0,misAll:0,days:0,streak:0,lastDay:0,fs:{}},STAT);
+STAT=Object.assign({total:0,night:0,mazume:0,ootide:0,tidegood:0,spot:{b:0,i:0,s:0,f:0,m:0},rig:{S:0,N:0,U:0,L:0},suzu:0,big:0,nushi:0,maxR:0,mis:0,misAll:0,days:0,streak:0,lastDay:0,fs:{},cp:{}},STAT);
 const saveStat=()=>ls('furifuri_stats',JSON.stringify(STAT));
+/* 珍品は図鑑(ZK)とは別に、記録(STAT.cp)に数を持つ。ネットにも記録と一緒に保存される */
+const cpCnt=id=>(STAT.cp&&STAT.cp[id])||0;
+const cpFound=()=>CP.filter(c=>cpCnt(c.id)).length;
 const cnt=n=>(ZK[n]&&ZK[n].count)||0;
 const sumCnt=a=>a.reduce((s,n)=>s+cnt(n),0);
 const ACH=[
@@ -891,7 +1031,7 @@ const ACH=[
  {id:'z10',t:'図鑑ビギナー',d:'図鑑を10種そろえる',g:()=>[found(),10]},
  {id:'z30',t:'生き物博士',d:'図鑑を30種そろえる',g:()=>[found(),30]},
  {id:'z50',t:'海の物知り',d:'図鑑を50種そろえる',g:()=>[found(),50]},
- {id:'zall',t:'大阪湾マスター',d:'図鑑をコンプリートする',g:()=>[found(),FISH.length]},
+ {id:'zall',t:'図鑑マスター',d:'図鑑をすべてそろえる',g:()=>[found(),FISH.length]},
  {id:'gashira',fish:['カサゴ'],hd:'岩陰にひそむ、トゲだらけの赤い根魚を50匹釣る',t:'ガシラ名人',d:'カサゴ(ガシラ)を50匹釣る',g:()=>[cnt('カサゴ'),50]},
  {id:'gaccho',fish:['ネズミゴチ'],hd:'砂の上でじっとしている、ぬるぬるの小さな魚を30匹釣る',t:'ガッチョ職人',d:'ネズミゴチ(ガッチョ)を30匹釣る',g:()=>[cnt('ネズミゴチ'),30]},
  {id:'aji',fish:['マアジ'],hd:'群れで回ってくる、銀色の小さな人気者を100匹釣る',t:'アジング王',d:'マアジを100匹釣る',g:()=>[cnt('マアジ'),100]},
@@ -922,18 +1062,29 @@ const ACH=[
  {id:'kajiki',fish:['カジキ'],hd:'剣のような口をもつ、大海原の王者を釣る',t:'伝説の釣り師',d:'カジキを釣る',g:()=>[cnt('カジキ'),1]},
  {id:'mis10',t:'お題ハンター',d:'お題を10個クリアする',g:()=>[STAT.mis,10]},
  {id:'misall7',t:'皆勤賞',d:'お題を3つ全部クリアした日が7日',g:()=>[STAT.misAll,7]},
- {id:'streak7',t:'毎日釣り人',d:'7日連続で釣りに行く',g:()=>[STAT.streak,7]}
+ {id:'streak7',t:'毎日釣り人',d:'7日連続で釣りに行く',g:()=>[STAT.streak,7]},
+ /* 枚方湾 */
+ {id:'hira1',t:'枚方湾デビュー',d:'枚方湾で魚を釣る',g:()=>[(STAT.spot.f||0)+(STAT.spot.m||0),1]},
+ {id:'hiraall',t:'淀川の主',d:'枚方湾の新しい生き物32種をすべてそろえる',g:()=>[hiraFound(),FISH.filter(f=>f.home==='h').length]},
+ {id:'tenrei',t:'天然記念物の守り手',d:'イタセンパラとオオサンショウウオを記録して逃がす',fish:['イタセンパラ','オオサンショウウオ'],hd:'国が守る、めずらしい生き物を2種、記録して逃がす',g:()=>[['イタセンパラ','オオサンショウウオ'].filter(n=>cnt(n)).length,2]},
+ {id:'nessie',t:'UMAハンター',d:'ネッシーを釣る',fish:['ネッシー'],hd:'湾にひそむという、伝説の怪物を釣る',g:()=>[cnt('ネッシー'),1]},
+ {id:'cp1',t:'珍品ハンター',d:'珍品をはじめて釣る',g:()=>[cpFound(),1]},
+ {id:'cp10',t:'珍品コレクター',d:'珍品を10種集める',g:()=>[cpFound(),10]},
+ {id:'cpall',t:'珍品マスター',d:'珍品図鑑をコンプリートする',g:()=>[cpFound(),CP.length]},
+ {id:'boots',t:'長靴に好かれし者',d:'長靴を10回釣る',g:()=>[cpCnt('c_nagagutsu'),10]},
+ {id:'voxy',t:'ありえへん釣り師',d:'ボクシーを釣る',cpl:['c_voxy'],hd:'とんでもない重量の何かを釣る',g:()=>[cpCnt('c_voxy'),1]}
 ];
 let ACHS={};try{ACHS=JSON.parse(ls('furifuri_ach')||'{}')}catch(e){}
 /* まだ釣っていない魚の名前は出さず、二つ名でにおわせる。複数の魚が対象なら、釣った魚だけ名前を出す */
 function achDesc(a){
+ if(a.cpl&&!ACHS[a.id]&&!a.cpl.every(id=>cpCnt(id)))return a.hd;
  if(!a.fish||ACHS[a.id]||a.fish.every(n=>cnt(n)))return a.d;
  return a.hd+(a.fish.length>1?'('+a.fish.map(n=>cnt(n)?n:'？？？').join('・')+')':'');
 }
 function checkAch(){const got=[];ACH.forEach(a=>{if(ACHS[a.id])return;const [v,n]=a.g();if(v>=n){ACHS[a.id]=todayKey();got.push(a)}});if(got.length)ls('furifuri_ach',JSON.stringify(ACHS));return got}
 /* ---- 実績・記録・称号・エサ・お題をネットにも保存する ----
    記録と実績は多いほう、エサ・お題・称号は最後に変えたほう(xt が新しいほう)を残す */
-const STAT0=()=>({total:0,night:0,mazume:0,ootide:0,tidegood:0,spot:{b:0,i:0,s:0},rig:{S:0,N:0,U:0,L:0},suzu:0,big:0,nushi:0,maxR:0,mis:0,misAll:0,days:0,streak:0,lastDay:0,fs:{}});
+const STAT0=()=>({total:0,night:0,mazume:0,ootide:0,tidegood:0,spot:{b:0,i:0,s:0,f:0,m:0},rig:{S:0,N:0,U:0,L:0},suzu:0,big:0,nushi:0,maxR:0,mis:0,misAll:0,days:0,streak:0,lastDay:0,fs:{},cp:{}});
 const touchX=()=>ls('furifuri_xt',String(Date.now()));
 function maxDeep(a,b){const o={};Object.keys(a||{}).concat(Object.keys(b||{})).forEach(k=>{const x=a&&a[k],y=b&&b[k];
  if((x&&typeof x==='object')||(y&&typeof y==='object'))o[k]=maxDeep(x&&typeof x==='object'?x:{},y&&typeof y==='object'?y:{});else o[k]=Math.max(+x||0,+y||0)});return o}
@@ -1063,7 +1214,7 @@ function update(dt,now){
   else if(hold||grace)target=30+s2*5+S.rate*(3+s2);
   else target=65+str*8+S.rate*(10+str*4);
   S.T+=(target-S.T)*Math.min(1,dt*(S.run?2:2.5));
-  const per=2.2/(.7+str*.1)*(RIG==='S'?CFG.SABIKI_REEL:1);
+  const per=2.2/(.7+str*.1)*(RIG==='S'?CFG.SABIKI_REEL:1)*((FX[f.n]&&FX[f.n].heavy)||1);
   if(!S.run)S.D-=S.rate*per*dt;
   else if(S.mode==='stick'){if(S.rate>2.2)S.D-=S.rate*per*.35*dt}
   else if(hold)S.D+=dt*str*.4-S.rate*per*.5*dt;
@@ -1076,7 +1227,7 @@ function update(dt,now){
   setBar(T,T>85?'#ff5a4e':T>60?'#ffd34d':'#5fe08a');
   $('dist').innerHTML=Math.max(0,S.D).toFixed(1)+'<small>m</small>';
   const arrow=S.dir<0?'魚が右へ！ ← 左に'+TX('傾けろ','ドラッグ'):'魚が左へ！ 右に'+TX('傾けろ','ドラッグ')+' →';
-  $('fmsg').textContent=(S.nushi?'【ヌシ】':S.hide?'【大物】':'')+(S.spurt?'ラストスパート！全力で巻け！！':S.run&&S.mode==='stick'?(S.rate>2.2?'はがれてきた！そのまま全力！':'張りついてる！全力で引きはがせ！'):S.run?(hold?'耐えてる！そのまま巻け！':arrow):S.slack>1?'糸がゆるんでる！巻いて！':T>85?'切れそう！ゆっくり！':S.rate>3?'高速巻き！その調子！':'ぐるぐる巻け！');
+  $('fmsg').textContent=(S.nushi?'【ヌシ】':FX[S.fish.n]?'【？？？】':S.hide?'【大物】':'')+(S.spurt?'ラストスパート！全力で巻け！！':S.run&&S.mode==='stick'?(S.rate>2.2?'はがれてきた！そのまま全力！':'張りついてる！全力で引きはがせ！'):S.run?(hold?'耐えてる！そのまま巻け！':arrow):S.slack>1?'糸がゆるんでる！巻いて！':T>85?'切れそう！ゆっくり！':S.rate>3?'高速巻き！その調子！':'ぐるぐる巻け！');
   $('fmsg').style.color=S.spurt?'#ffd34d':S.run&&S.mode==='stick'?'#ffd34d':S.run?(hold?'#5fe08a':'#ff8a80'):T>85?'#ff8a80':'#fff';
   if(S.T>=100)lost('ブチッ！\n糸が切れた…',SND.snap);
   else if(S.slack>2.5)lost('糸がゆるんで\n外れた…');
@@ -1114,7 +1265,7 @@ function squidFight(now,dt,str){
  $('zlab').innerHTML='<b style="left:'+(g0+g1)/2+'%">ちょうどいい</b><b style="left:'+(ff+100)/2+'%">強すぎ</b>';
  setBar(S.rate/M*100,jetting?'#ff8a80':S.rate>Q.TOO_FAST?'#ff5a4e':S.rate>=Q.GOOD[0]&&S.rate<=Q.GOOD[1]?'#5fe08a':'#fff');
  $('dist').innerHTML=Math.max(0,S.D).toFixed(1)+'<small>m</small>';
- const pre=S.nushi?'【ヌシ】':S.hide?'【大物】':'';
+ const pre=S.nushi?'【ヌシ】':FX[S.fish.n]?'【？？？】':S.hide?'【大物】':'';
  const m=S.spurt?'ラストスパート！やさしく巻き上げろ！':jetting?'引き込まれる！巻くのを止めろ！':S.rate>Q.TOO_FAST?'強すぎ！やさしく一定に巻け':S.slack>1?'糸がゆるんでる！巻いて！':S.rate>=Q.GOOD[0]&&S.rate<=Q.GOOD[1]?'いい感じ…そのまま一定に':'グイッ…グイッ…やさしく一定に巻け';
  $('fmsg').textContent=pre+m;
  $('fmsg').style.color=jetting||S.rate>Q.TOO_FAST?'#ff8a80':S.spurt?'#ffd34d':S.rate>=Q.GOOD[0]&&S.rate<=Q.GOOD[1]?'#5fe08a':'#fff';
@@ -1203,6 +1354,25 @@ function drawSpot(now){
   ctx.fillStyle=PER.k==='yoru'?'#1a1c20':'#4a4540';
   [[.1,.97,.22,.1],[.4,1,.25,.07],[.8,.98,.3,.09],[.12,.62,.06,.025],[.86,.55,.05,.02]].forEach(([x,y,rx,ry])=>{ctx.beginPath();ctx.ellipse(W*x,H*y,W*rx,H*ry,0,Math.PI,0);ctx.fill()});
   ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.ellipse(W*.12,H*.62,W*.07,4+Math.sin(now/300)*2,0,0,7);ctx.fill();
+ }else if(SPOT==='f'){
+  /* 船着場:石積みの岸、木の桟橋、つながれた和船 */
+  const n=PER.k==='yoru';
+  ctx.fillStyle=n?'#2e2b28':'#8a8378';ctx.fillRect(0,H*.9,W,H*.1);
+  ctx.fillStyle=n?'#3a3530':'#a39b8e';for(let x=0;x<W;x+=28)for(let y=0;y<2;y++)ctx.fillRect(x+(y?14:0),H*.905+y*H*.045,26,H*.04);
+  ctx.fillStyle=n?'#3d2d20':'#8a5a36';ctx.fillRect(W*.62,H*.86,W*.38,H*.05);
+  ctx.fillStyle=n?'#2a1f16':'#6a4428';[.66,.78,.9].forEach(x=>ctx.fillRect(W*x,H*.86,6,H*.14));
+  const bx=W*.12,by=H*.84+Math.sin(now/700)*2;ctx.fillStyle=n?'#3a2a1c':'#9a6a40';ctx.beginPath();ctx.moveTo(bx-W*.12,by);ctx.lineTo(bx+W*.12,by);ctx.lineTo(bx+W*.09,by+H*.035);ctx.lineTo(bx-W*.09,by+H*.035);ctx.fill();
+  if(n){ctx.fillStyle='#ffe9a0';ctx.globalAlpha=.3;ctx.beginPath();ctx.arc(W*.9,H*.84,24,0,7);ctx.fill();ctx.globalAlpha=1}
+ }else if(SPOT==='m'){
+  /* ニトリ前:湾の端にモールの建物と緑の看板(文字なし)。手前は海沿いの遊歩道 */
+  const n=PER.k==='yoru',hy=HY(),bx=W*.66,bw=W*.36,bh=H*.13;
+  ctx.fillStyle=n?'#3a3e46':'#e9e4da';ctx.fillRect(bx,hy-bh,bw,bh);
+  ctx.fillStyle=n?'#2c3038':'#cfc8bb';ctx.fillRect(bx,hy-bh,bw,6);
+  for(let i=0;i<6;i++){ctx.fillStyle=n?(i%2?'#ffe9a0':'#e8d088'):'#9fc3d8';ctx.fillRect(bx+8+i*(bw-16)/6,hy-bh*.55,(bw-16)/6-6,bh*.22)}
+  ctx.fillStyle=n?'#3d6b3a':'#1f8a3a';ctx.fillRect(bx+bw*.12,hy-bh-H*.045,bw*.5,H*.04);
+  ctx.fillStyle=n?'#55585e':'#b8b2a6';ctx.fillRect(0,H*.9,W,H*.1);
+  ctx.strokeStyle=n?'#777':'#e6e6e6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,H*.88);ctx.lineTo(W,H*.88);ctx.stroke();
+  for(let x=10;x<W;x+=34){ctx.beginPath();ctx.moveTo(x,H*.88);ctx.lineTo(x,H*.9);ctx.stroke()}
  }else{
   ctx.fillStyle=PER.k==='yoru'?'#4a4434':'#e8d29a';ctx.beginPath();ctx.moveTo(0,H*.9);
   for(let x=0;x<=W;x+=10)ctx.lineTo(x,H*.9+Math.sin(x*.02+now/900)*4);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
@@ -1309,6 +1479,18 @@ $('start').onclick=async()=>{
  $('title').classList.add('hide');S.st='pick';openSpots();
 };
 $('timeChip').onclick=openTide;$('misBtn').onclick=openMis;$('tTide').onclick=openTide;$('tMis').onclick=openMis;$('tAch').onclick=openAch;$('zkAch').onclick=()=>{$('zukan').classList.add('hide');openAch()};
+/* ---------- お知らせ:枚方湾の公開(12/22〜12/25、1日1回) ---------- */
+function showNews(){
+ const d=todayKey();if(d<20261222||d>20261225||ls('furifuri_news_hira')===String(d))return;
+ ls('furifuri_news_hira',String(d));
+ const left=HIRA.unlock-osakaFound();
+ $('newsCard').innerHTML='<p class="note" style="font-weight:800;opacity:1;color:#e0483d">新しい釣り場 出現！</p><h2 style="font-size:34px;margin:4px 0">'+HIRA.n+'</h2>'+
+  '<p>淀川とつながった、ありえへん湾が出現。<br>新しい生き物'+FISH.filter(f=>f.home==='h').length+'種と、'+CP.length+'個の「珍品」が待っている</p>'+
+  '<p style="font-weight:800;background:'+(left>0?'#eef4f8':'#dff3e6')+';border-radius:12px;padding:8px">'+(left>0?'大阪湾で魚を'+HIRA.unlock+'種類集めると行けます(あと'+left+'種)':'行ける！釣り場ボタンから選ぼう')+'</p>'+
+  '<p class="note">図鑑は全'+FISH.length+'種になりました。今までの記録はそのままです</p><button class="btn" id="newsOk">OK</button>';
+ $('newsOv').classList.remove('hide');$('newsOk').onclick=()=>$('newsOv').classList.add('hide');
+}
+setTimeout(showNews,600);
 function renderCtrl(){
  document.querySelectorAll('#ctrlSel [data-c]').forEach(b=>{const on=b.dataset.c===CTRL;b.style.background=on?'#1673a8':'';b.style.color=on?'#fff':'';b.style.fontWeight=on?'800':''});
  $('ctrlNote').textContent=FG()?'上にスワイプでキャスト・合わせ・しゃくり。暴れたら画面を左右にドラッグして耐える。電車の中でも遊べます':'スマホを振ってキャスト、手首を返して合わせる。暴れたらスマホを傾けて耐える';
@@ -1316,9 +1498,9 @@ function renderCtrl(){
 document.querySelectorAll('#ctrlSel [data-c]').forEach(b=>b.onclick=()=>{CTRL=b.dataset.c;try{localStorage.setItem('furifuri_ctrl',CTRL)}catch(e){}renderCtrl()});
 renderCtrl();
 /* 画面の右上の×、または外側(暗いところ)をタップで閉じる */
-['zukan','rank','achOv','misOv','tideOv','tutOv'].forEach(id=>{
+['zukan','rank','achOv','misOv','tideOv','tutOv','newsOv'].forEach(id=>{
  const ov=$(id),card=ov.querySelector('.card');
- const close=()=>{const own=ov.querySelector('#zkClose,#rkClose,#tutGo');if(own)own.click();else ov.classList.add('hide')};
+ const close=()=>{const own=ov.querySelector('#zkClose,#rkClose,#tutGo,#newsOk');if(own)own.click();else ov.classList.add('hide')};
  const w=document.createElement('div');w.className='xwrap';w.innerHTML='<button class="xbtn" aria-label="閉じる">×</button>';
  card.prepend(w);w.firstChild.onclick=close;
  ov.addEventListener('click',e=>{if(e.target===ov)close()});
