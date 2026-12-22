@@ -175,6 +175,43 @@ function logEnv_(name, env) {
   } catch (e) {}
 }
 
+// ---------- 管理用ダッシュボード(パスワードが合ったときだけデータを返す) ----------
+// パスワードそのものはコードに書かない。ソルト付きのハッシュだけを置く(公開している ranking-gas.js では空にしてある)
+const ADMIN_SALT = 'furifuri-admin-v1';
+const ADMIN_HASH = ''; // デプロイ先のGASにだけ値を入れる
+function adminOk_(pass) {
+  if (!ADMIN_HASH) return false;
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('admin_fail') || 0);
+  if (fails >= 20) return false; // 10分で20回まちがえたら、しばらく受け付けない
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, ADMIN_SALT + String(pass || ''), Utilities.Charset.UTF_8);
+  const hex = bytes.map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
+  if (hex === ADMIN_HASH) return true;
+  cache.put('admin_fail', String(fails + 1), 600);
+  return false;
+}
+function adminData_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ps = sheet_('2').getDataRange().getValues().slice(1).filter(r => r[0]).map(r => {
+    let x = {};
+    try { x = JSON.parse(r[6] || '{}'); } catch (e) {}
+    const st = x.stats || {};
+    return { name: String(r[0]), found: Number(r[1]) || 0, nushi: Number(r[2]) || 0,
+      updated: r[5] ? Utilities.formatDate(new Date(r[5]), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm') : '',
+      last: r[7] ? Utilities.formatDate(new Date(r[7]), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm') : '',
+      total: Number(st.total) || 0, cp: Object.keys(st.cp || {}).length, maxR: Number(st.maxR) || 0,
+      ach: Object.keys(x.ach || {}).length, title: String(x.title || ''), days: Number(st.days) || 0 };
+  });
+  const lg = ss.getSheetByName(LOG), ev = ss.getSheetByName(ENV);
+  let log = [];
+  if (lg && lg.getLastRow() > 1) {
+    const n = lg.getLastRow() - 1, from = Math.max(2, lg.getLastRow() - 3000 + 1);
+    log = lg.getRange(from, 1, lg.getLastRow() - from + 1, 16).getDisplayValues();
+  }
+  const env = ev && ev.getLastRow() > 1 ? ev.getRange(2, 1, ev.getLastRow() - 1, 13).getDisplayValues() : [];
+  return { players: ps, log: log, env: env, at: Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm') };
+}
+
 function readExtra_(s, row) {
   try { return JSON.parse(s.getRange(row, 7).getValue() || '{}'); } catch (e) { return {}; }
 }
@@ -197,6 +234,7 @@ function doGet(e) {
 function doPost(e) {
   let d;
   try { d = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false }); }
+  if (d && d.action === 'admin') return json_(adminOk_(d.pass) ? { ok: true, data: adminData_() } : { ok: false });
   const name = norm_(d && d.name);
   if (!name) return json_({ ok: false });
 
