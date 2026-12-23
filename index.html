@@ -153,7 +153,7 @@ button{font:inherit;touch-action:manipulation;cursor:pointer}
 
 <script>
 {
-const VERSION='2026.12.23-49';
+const VERSION='2026.12.23-50';
 /* ===== 調整用の設定(ここを変えるだけでバランス調整できる) ===== */
 const CFG={
  SAVE_GEN:'2',        /* 図鑑データの世代。全員の記録をリセットしたいときは数字を1つ上げる */
@@ -1102,6 +1102,7 @@ const ACH=[
  {id:'cp10',t:'珍品コレクター',d:'珍品を10種集める',g:()=>[cpFound(),10]},
  {id:'cpall',t:'珍品マスター',d:'珍品図鑑をコンプリートする',g:()=>[cpFound(),CP.length]},
  {id:'boots',t:'長靴に好かれし者',d:'長靴を10回釣る',g:()=>[cpCnt('c_nagagutsu'),10]},
+ {id:'phone2',t:'スマホ販売員',d:'au Certified iPhone 15とGalaxy Z Fold8 Ultraを釣る',cpl:['c_iphone15','c_galaxyfold'],hd:'スマホを2種類釣る',g:()=>[['c_iphone15','c_galaxyfold'].filter(id=>cpCnt(id)).length,2]},
  {id:'voxy',t:'ありえへん釣り師',d:'ボクシーを釣る',cpl:['c_voxy'],hd:'とんでもない重量の何かを釣る',g:()=>[cpCnt('c_voxy'),1]}
 ];
 let ACHS={};try{ACHS=JSON.parse(ls('furifuri_ach')||'{}')}catch(e){}
